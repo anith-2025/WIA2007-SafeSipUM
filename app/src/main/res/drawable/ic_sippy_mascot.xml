@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <!-- Droplet Body -->
+    <path
+        android:fillColor="#4AA2F0"
+        android:strokeColor="#0D2B45"
+        android:strokeWidth="2.5"
+        android:pathData="M36,8 C36,8 14,33 14,47 C14,59.15 23.85,67 36,67 C48.15,67 58,59.15 58,47 C58,33 36,8 36,8 Z" />
+    <!-- Glossy Highlight -->
+    <path
+        android:fillColor="#AEE0FF"
+        android:pathData="M24,39 C22,44 22,49 25,53 C26,54.5 28,53.5 27.5,52 C25.5,48.5 25.5,44.5 27,40.5 C27.5,39 25,37.5 24,39 Z" />
+    <!-- Cute Eyes -->
+    <path
+        android:fillColor="#0D2B45"
+        android:pathData="M28,45 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+    <path
+        android:fillColor="#0D2B45"
+        android:pathData="M44,45 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+    <!-- Rosy Cheeks -->
+    <path
+        android:fillColor="#FF9E8A"
+        android:pathData="M24,50 m-3,0 a3,2 0 1,0 6,0 a3,2 0 1,0 -6,0" />
+    <path
+        android:fillColor="#FF9E8A"
+        android:pathData="M48,50 m-3,0 a3,2 0 1,0 6,0 a3,2 0 1,0 -6,0" />
+    <!-- Happy Cat-Smile -->
+    <path
+        android:strokeColor="#0D2B45"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M32,49 Q34,52 36,49.5 Q38,52 40,49" />
+    <!-- Top Sparkle -->
+    <path
+        android:fillColor="#FFE27A"
+        android:pathData="M56,14 L57.5,18 L61.5,19.5 L57.5,21 L56,25 L54.5,21 L50.5,19.5 L54.5,18 Z" />
+</vector>

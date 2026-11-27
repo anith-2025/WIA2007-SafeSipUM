@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_art_clouds_water">
+
+    <!-- Top Search & Filter Bubble Card -->
+    <LinearLayout
+        android:id="@+id/mapSearchLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_art_bubble_card"
+        android:backgroundTint="#F2FAFF"
+        android:elevation="6dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="14dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_art_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp">
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="UM locator icon"
+                    android:src="@android:drawable/ic_menu_mylocation"
+                    app:tint="@color/water_royal" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:text="UM Hydration Map"
+                    android:textColor="@color/text_inky"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_art_pill"
+                android:backgroundTint="@color/mint_card_bg"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:text="18 Stations Live"
+                android:textColor="@color/text_inky"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/searchPillBox"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_art_pill"
+            android:elevation="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="Search stations icon"
+                android:src="@android:drawable/ic_menu_search"
+                app:tint="@color/water_royal" />
+
+            <EditText
+                android:id="@+id/etMapSearch"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@null"
+                android:hint="Search FSKTM, Library, KK13..."
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:paddingHorizontal="12dp"
+                android:singleLine="true"
+                android:textColor="@color/text_inky"
+                android:textColorHint="@color/text_muted_blue"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipWorking"
+                    style="@style/Widget.Material3.Chip.Suggestion"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:text="Working"
+                    android:textColor="@color/text_inky"
+                    android:textSize="12sp"
+                    app:chipBackgroundColor="@color/mint_card_bg"
+                    app:chipCornerRadius="19dp"
+                    app:chipIcon="@android:drawable/presence_online"
+                    app:chipIconSize="14dp"
+                    app:chipIconTint="@color/water_royal"
+                    app:chipStrokeColor="#93D8CA"
+                    app:chipStrokeWidth="1dp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipLowPressure"
+                    style="@style/Widget.Material3.Chip.Suggestion"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="8dp"
+                    android:text="Low Pressure"
+                    android:textColor="@color/text_inky"
+                    android:textSize="12sp"
+                    app:chipBackgroundColor="@color/peach_card_bg"
+                    app:chipCornerRadius="19dp"
+                    app:chipIcon="@android:drawable/presence_away"
+                    app:chipIconSize="14dp"
+                    app:chipIconTint="@color/coral_peach"
+                    app:chipStrokeColor="#F3B896"
+                    app:chipStrokeWidth="1dp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipOutOfOrder"
+                    style="@style/Widget.Material3.Chip.Suggestion"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="8dp"
+                    android:text="Out of Order"
+                    android:textColor="@color/text_inky"
+                    android:textSize="12sp"
+                    app:chipBackgroundColor="@color/text_cloud"
+                    app:chipCornerRadius="19dp"
+                    app:chipIcon="@android:drawable/presence_busy"
+                    app:chipIconSize="14dp"
+                    app:chipIconTint="@color/deep_sea_navy"
+                    app:chipStrokeColor="#C3E2F7"
+                    app:chipStrokeWidth="1dp" />
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <!-- Map Canvas Container (Member 3) -->
+    <FrameLayout
+        android:id="@+id/mapCanvasContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@id/previewStationCard"
+        android:layout_below="@id/mapSearchLayout">
+
+        <LinearLayout
+            android:id="@+id/mapCenterBubble"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_art_bubble_card"
+            android:elevation="6dp"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="26dp"
+            android:paddingVertical="18dp">
+
+            <ImageView
+                android:id="@+id/ivMapCompass"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:contentDescription="Sippy campus map guide"
+                android:src="@drawable/ic_sippy_mascot" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="UM Campus Map Ready"
+                android:textColor="@color/text_inky"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center"
+                android:text="Tap a pin to check water coolness &amp; filter health"
+                android:textColor="@color/text_muted_blue"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Floating Navy Station Preview Card -->
+    <LinearLayout
+        android:id="@+id/previewStationCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_art_navy_card"
+        android:elevation="10dp"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="FSKTM Block A"
+                android:textColor="@color/text_cloud"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_art_pill"
+                android:backgroundTint="@color/mint_card_bg"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp">
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:contentDescription="Working status dot"
+                    android:src="@android:drawable/presence_online"
+                    app:tint="@color/water_royal" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="Cold &amp; Clean"
+                    android:textColor="@color/text_inky"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Ground floor pantry • Filter serviced 3 weeks ago • 4.8★"
+            android:textColor="#CBE8FC"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnQuickReportMap"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_art_button_primary"
+            android:text="Report Status / Rate Station"
+            android:textAllCaps="false"
+            android:textColor="@color/text_cloud"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</RelativeLayout>

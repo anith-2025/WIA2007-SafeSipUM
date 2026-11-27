@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Base Watercolor Sky Gradient -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="#D8F0FC"
+                android:endColor="#BCE3FA"
+                android:startColor="#EFF9FF" />
+        </shape>
+    </item>
+
+    <!-- Soft Fluffy Clouds & Cute Water Ripples -->
+    <item>
+        <vector
+            android:width="360dp"
+            android:height="720dp"
+            android:viewportWidth="360"
+            android:viewportHeight="720">
+
+            <!-- Top-Left Puffy Cloud -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:fillAlpha="0.72"
+                android:pathData="M26,74 C16,74 10,67 11,59 C11,52 17,47 24,47 C27,38 36,33 46,35 C55,37 61,44 62,53 C68,53 73,58 73,64 C73,70 68,74 62,74 Z" />
+
+            <!-- Top-Right Mini Cloud -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:fillAlpha="0.65"
+                android:pathData="M276,112 C269,112 264,107 265,101 C265,95 270,91 275,91 C278,84 285,80 293,82 C300,83 305,89 306,96 C311,96 315,100 315,105 C315,109 311,112 306,112 Z" />
+
+            <!-- Floating Mini Water Droplets -->
+            <path
+                android:fillColor="#5EB1F5"
+                android:fillAlpha="0.35"
+                android:pathData="M318,220 C318,220 310,230 310,235 C310,239.5 313.6,243 318,243 C322.4,243 326,239.5 326,235 C326,230 318,220 318,220 Z" />
+
+            <path
+                android:fillColor="#6AD8C5"
+                android:fillAlpha="0.35"
+                android:pathData="M42,320 C42,320 35,328 35,332 C35,335.9 38.1,339 42,339 C45.9,339 49,335.9 49,332 C49,328 42,320 42,320 Z" />
+
+            <path
+                android:fillColor="#FFAD94"
+                android:fillAlpha="0.28"
+                android:pathData="M308,455 C308,455 302,462 302,466 C302,469.3 304.7,472 308,472 C311.3,472 314,469.3 314,466 C314,462 308,455 308,455 Z" />
+
+            <!-- Soft Mid Cloud -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:fillAlpha="0.55"
+                android:pathData="M245,535 C237,535 232,529 233,522 C233,516 238,512 244,512 C247,504 255,500 263,502 C271,503 276,510 277,517 C282,517 286,521 286,526 C286,531 282,535 277,535 Z" />
+
+            <!-- Layered Gentle Waves at the Bottom -->
+            <path
+                android:fillColor="#8FD0F8"
+                android:fillAlpha="0.45"
+                android:pathData="M0,635 Q85,605 180,635 T360,625 L360,720 L0,720 Z" />
+
+            <path
+                android:fillColor="#5FB4F2"
+                android:fillAlpha="0.38"
+                android:pathData="M0,662 Q95,640 190,666 T360,654 L360,720 L0,720 Z" />
+
+            <path
+                android:fillColor="#4AA2F0"
+                android:fillAlpha="0.28"
+                android:pathData="M0,688 Q100,672 195,692 T360,682 L360,720 L0,720 Z" />
+
+        </vector>
+    </item>
+
+</layer-list>

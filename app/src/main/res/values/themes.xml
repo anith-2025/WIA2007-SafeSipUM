@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SafeSipUM" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/aqua_primary</item>
+        <item name="colorOnPrimary">@color/surface_white</item>
+        <item name="colorPrimaryContainer">@color/cloud_mist</item>
+        <item name="colorOnPrimaryContainer">@color/aqua_dark</item>
+        <item name="colorSecondary">@color/coral_accent</item>
+        <item name="colorSecondaryContainer">@color/coral_soft</item>
+        <item name="android:colorBackground">@color/cloud_mist</item>
+        <item name="colorSurface">@color/surface_white</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="android:statusBarColor">@color/cloud_mist</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

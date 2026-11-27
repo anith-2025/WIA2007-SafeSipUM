@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="280dp"
+    android:height="76dp"
+    android:viewportWidth="280"
+    android:viewportHeight="76">
+    <!-- Soft Wave Fill -->
+    <path
+        android:fillColor="#263087D8"
+        android:pathData="M16,52 Q48,22 80,44 T144,30 T208,46 T264,20 L264,68 L16,68 Z" />
+    <!-- Bouncy Wave Line -->
+    <path
+        android:strokeColor="#3087D8"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M16,52 Q48,22 80,44 T144,30 T208,46 T264,20" />
+    <!-- Cute Bubble Nodes -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#0D2B45"
+        android:strokeWidth="2.2"
+        android:pathData="M36,36 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <path
+        android:fillColor="#76E3CE"
+        android:strokeColor="#0D2B45"
+        android:strokeWidth="2.2"
+        android:pathData="M112,35 m-5.5,0 a5.5,5.5 0 1,0 11,0 a5.5,5.5 0 1,0 -11,0" />
+    <path
+        android:fillColor="#FFDEC9"
+        android:strokeColor="#0D2B45"
+        android:strokeWidth="2.2"
+        android:pathData="M180,39 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <path
+        android:fillColor="#4AA2F0"
+        android:strokeColor="#0D2B45"
+        android:strokeWidth="2.2"
+        android:pathData="M248,24 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+</vector>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- New Artsy Blue Gradient Palette -->
+    <color name="bubble_blue_bg">#D7EFFC</color>
+    <color name="water_royal">#3087D8</color>
+    <color name="deep_sea_navy">#0D2B45</color>
+    <color name="coral_peach">#FF8B75</color>
+    <color name="peach_card_bg">#FFDEC9</color>
+    <color name="mint_card_bg">#CEF3EC</color>
+    <color name="mint_algae">#76E3CE</color>
+
+    <!-- Utility Text & Surface Colors -->
+    <color name="text_inky">#051E33</color>
+    <color name="text_muted_blue">#3D6485</color>
+    <color name="text_cloud">#FFFFFF</color>
+    <color name="text_spark">#56AEFA</color>
+    <color name="surface_card">#F7FCFF</color>
+
+    <!-- Backward-Compatible Color Aliases (mapped to Artsy Blue Palette) -->
+    <color name="cloud_mist">#D7EFFC</color>
+    <color name="aqua_primary">#3087D8</color>
+    <color name="aqua_dark">#0D2B45</color>
+    <color name="aqua_light">#BCE3FA</color>
+    <color name="coral_accent">#FF8B75</color>
+    <color name="coral_soft">#FFDEC9</color>
+    <color name="mint_soft">#CEF3EC</color>
+    <color name="mint_success">#3087D8</color>
+    <color name="warning_soft">#FFDEC9</color>
+    <color name="warning_orange">#FF8B75</color>
+    <color name="border_mint">#0D2B45</color>
+    <color name="surface_white">#F7FCFF</color>
+    <color name="text_primary">#051E33</color>
+    <color name="text_secondary">#3D6485</color>
+    <color name="text_muted">#5A7D9A</color>
+</resources>
