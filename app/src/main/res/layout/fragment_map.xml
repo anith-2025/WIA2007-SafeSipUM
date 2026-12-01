@@ -168,52 +168,52 @@
     </LinearLayout>
 
     <!-- Map Canvas Container (Member 3) -->
-    <FrameLayout
-        android:id="@+id/mapCanvasContainer"
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/map"
+        android:name="com.google.android.gms.maps.SupportMapFragment"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@id/previewStationCard"
-        android:layout_below="@id/mapSearchLayout">
+        android:layout_below="@id/mapSearchLayout" />
 
-        <LinearLayout
-            android:id="@+id/mapCenterBubble"
+    <LinearLayout
+        android:id="@+id/mapCenterBubble"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:background="@drawable/bg_art_bubble_card"
+        android:elevation="6dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="26dp"
+        android:paddingVertical="18dp">
+
+        <ImageView
+            android:id="@+id/ivMapCompass"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:contentDescription="Sippy campus map guide"
+            android:src="@drawable/ic_sippy_mascot" />
+
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:background="@drawable/bg_art_bubble_card"
-            android:elevation="6dp"
+            android:layout_marginTop="6dp"
             android:gravity="center"
-            android:orientation="vertical"
-            android:paddingHorizontal="26dp"
-            android:paddingVertical="18dp">
+            android:text="UM Campus Map Ready"
+            android:textColor="@color/text_inky"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
-            <ImageView
-                android:id="@+id/ivMapCompass"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:contentDescription="Sippy campus map guide"
-                android:src="@drawable/ic_sippy_mascot" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:gravity="center"
-                android:text="UM Campus Map Ready"
-                android:textColor="@color/text_inky"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:gravity="center"
-                android:text="Tap a pin to check water coolness &amp; filter health"
-                android:textColor="@color/text_muted_blue"
-                android:textSize="11sp" />
-        </LinearLayout>
-    </FrameLayout>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center"
+            android:text="Tap a pin to check water coolness &amp; filter health"
+            android:textColor="@color/text_muted_blue"
+            android:textSize="11sp" />
+    </LinearLayout>
 
     <!-- Floating Navy Station Preview Card -->
     <LinearLayout
