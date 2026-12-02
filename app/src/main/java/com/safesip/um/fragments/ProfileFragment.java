@@ -90,9 +90,14 @@ public class ProfileFragment extends Fragment {
 
         if (btnOpenAdminTriage != null) {
             addSpringBounce(btnOpenAdminTriage);
-            btnOpenAdminTriage.setOnClickListener(v -> navigateToTabByKeyword("alert"));
+            btnOpenAdminTriage.setOnClickListener(v -> {
+                getParentFragmentManager()
+                        .beginTransaction()
+                        .replace(((ViewGroup) requireView().getParent()).getId(), new AdminTriageFragment())
+                        .addToBackStack(null)
+                        .commit();
+            });
         }
-
         addSpringBounce(btnToggleRole);
         btnToggleRole.setOnClickListener(v -> {
             UserProfile current = sessionManager.getUserProfile();
