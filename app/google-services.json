@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "813545039273",
+    "project_id": "safesip-um",
+    "storage_bucket": "safesip-um.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:813545039273:android:d9d834a985843c0da490b8",
+        "android_client_info": {
+          "package_name": "com.safesip.um"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD6nKNf0ICEu35iRddxWBgGr0Fb-N1p38U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

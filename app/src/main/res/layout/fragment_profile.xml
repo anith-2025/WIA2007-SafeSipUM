@@ -175,7 +175,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="14"
+                        android:text="--"
                         android:textColor="@color/text_inky"
                         android:textSize="20sp"
                         android:textStyle="bold" />
@@ -323,7 +323,7 @@
                             android:id="@+id/tvAdminHighPriorityCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="3"
+                            android:text="--"
                             android:textColor="@color/text_inky"
                             android:textSize="20sp"
                             android:textStyle="bold" />
@@ -354,7 +354,7 @@
                             android:id="@+id/tvAdminOpenRepairsCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="5"
+                            android:text="--"
                             android:textColor="@color/text_inky"
                             android:textSize="20sp"
                             android:textStyle="bold" />
@@ -403,13 +403,13 @@
             android:padding="20dp">
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSwitchDemoRole"
+                android:id="@+id/btnRefreshProfile"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginHorizontal="2dp"
                 android:layout_marginBottom="2dp"
-                android:text="Toggle Student / Admin Demo Role"
+                android:text="Refresh Profile"
                 android:textAllCaps="false"
                 android:textColor="@color/text_inky"
                 app:backgroundTint="#EBF6FE"

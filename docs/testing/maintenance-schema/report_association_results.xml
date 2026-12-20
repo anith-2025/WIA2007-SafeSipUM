@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.safesip.um.repositories.ReportAssociationTest" tests="26" skipped="0" failures="0" errors="0" timestamp="2026-12-20T00:28:32.944Z" hostname="DESKTOP-5RI0DGL" time="0.006">
+  <properties/>
+  <testcase name="singleReportIdIsAccepted" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="whitespaceOnlyReportIdIsRejected" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.001"/>
+  <testcase name="nullReportIdIsRejected" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="singleDotReportIdIsRejected" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="nullReportListIsRejected" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="validGeneralAdvisoryIsAccepted" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="originalConstructorRemainsCompatible" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.001"/>
+  <testcase name="maximumTenReportIdsAreAccepted" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="emptyReportIdIsRejected" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="reportDocumentPathIsRejected" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="excessiveReportIdLengthIsRejected" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.001"/>
+  <testcase name="validReportLinkedAdvisoryIsAccepted" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="emptyReportListIsAccepted" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="validNotificationWithInvalidReportsIsRejected" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="invalidNotificationWithValidReportsIsRejected" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="defaultConstructorHasNoAssociatedReports" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="doubleDotReportIdIsRejected" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="elevenReportIdsAreRejected" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="reportIdWithSurroundingSpacesIsRejected" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="multipleUniqueReportIdsAreAccepted" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="returnedReportListCannotBeModified" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.001"/>
+  <testcase name="maximumReportIdLengthIsAccepted" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="duplicateReportIdsAreRejected" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="reportLinkedNotificationPreservesReportIds" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.001"/>
+  <testcase name="modifyingOriginalListDoesNotChangeNotification" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <testcase name="reservedReportIdIsRejected" classname="com.safesip.um.repositories.ReportAssociationTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

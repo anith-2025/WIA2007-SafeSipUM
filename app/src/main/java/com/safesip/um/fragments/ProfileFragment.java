@@ -1,9 +1,9 @@
+
 package com.safesip.um.fragments;
 
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.OvershootInterpolator;
@@ -20,6 +20,9 @@ import androidx.fragment.app.Fragment;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
+import com.google.firebase.firestore.AggregateSource;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Source;
 import com.safesip.um.R;
 import com.safesip.um.activities.LoginActivity;
 import com.safesip.um.models.UserProfile;
@@ -28,43 +31,89 @@ import com.safesip.um.utils.SessionManager;
 public class ProfileFragment extends Fragment {
 
     private SessionManager sessionManager;
-    private TextView tvHeaderPillText, tvName, tvRole, tvEmail, tvReportsCount, tvAccountBadge;
+    private FirebaseFirestore db;
+
+    private TextView tvHeaderPillText;
+    private TextView tvName;
+    private TextView tvRole;
+    private TextView tvEmail;
+    private TextView tvReportsCount;
+    private TextView tvAccountBadge;
+
     private ImageView ivProfileAvatar;
-    private LinearLayout layoutStudentSections, layoutAdminSections;
+    private LinearLayout layoutStudentSections;
+    private LinearLayout layoutAdminSections;
+
+    private Button btnOpenAdminTriage;
+
+    private boolean profileLoading = false;
 
     @Nullable
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                             @Nullable Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.fragment_profile, container, false);
+    public View onCreateView(
+            @NonNull LayoutInflater inflater,
+            @Nullable ViewGroup container,
+            @Nullable Bundle savedInstanceState) {
+
+        View view = inflater.inflate(
+                R.layout.fragment_profile,
+                container,
+                false
+        );
 
         sessionManager = new SessionManager(requireContext());
+        db = FirebaseFirestore.getInstance();
 
-        LinearLayout pillHeader = view.findViewById(R.id.pillProfileHeader);
-        LinearLayout cardIdentity = view.findViewById(R.id.cardIdentity);
-        LinearLayout cardRoleActions = view.findViewById(R.id.cardRoleActions);
+        LinearLayout pillHeader =
+                view.findViewById(R.id.pillProfileHeader);
 
-        tvHeaderPillText = view.findViewById(R.id.tvHeaderPillText);
-        ivProfileAvatar = view.findViewById(R.id.ivProfileAvatar);
+        LinearLayout cardIdentity =
+                view.findViewById(R.id.cardIdentity);
+
+        LinearLayout cardRoleActions =
+                view.findViewById(R.id.cardRoleActions);
+
+        tvHeaderPillText =
+                view.findViewById(R.id.tvHeaderPillText);
+
+        ivProfileAvatar =
+                view.findViewById(R.id.ivProfileAvatar);
+
         tvName = view.findViewById(R.id.tvProfileName);
         tvRole = view.findViewById(R.id.tvProfileRole);
         tvEmail = view.findViewById(R.id.tvProfileEmail);
         tvReportsCount = view.findViewById(R.id.tvReportsCount);
         tvAccountBadge = view.findViewById(R.id.tvAccountBadge);
 
-        layoutStudentSections = view.findViewById(R.id.layoutStudentSections);
-        layoutAdminSections = view.findViewById(R.id.layoutAdminSections);
+        layoutStudentSections =
+                view.findViewById(R.id.layoutStudentSections);
 
-        Button btnStudentQuickReport = view.findViewById(R.id.btnStudentQuickReport);
-        Button btnOpenAdminTriage = view.findViewById(R.id.btnOpenAdminTriage);
-        MaterialButton btnToggleRole = view.findViewById(R.id.btnSwitchDemoRole);
-        MaterialButton btnLogout = view.findViewById(R.id.btnLogout);
+        layoutAdminSections =
+                view.findViewById(R.id.layoutAdminSections);
 
-        bindProfileData(false);
+        Button btnStudentQuickReport =
+                view.findViewById(R.id.btnStudentQuickReport);
+
+        btnOpenAdminTriage =
+                view.findViewById(R.id.btnOpenAdminTriage);
+
+        MaterialButton btnRefreshProfile =
+                view.findViewById(R.id.btnRefreshProfile);
+
+        MaterialButton btnLogout =
+                view.findViewById(R.id.btnLogout);
+
+        // Hide role-specific sections until the profile is verified
+        layoutStudentSections.setVisibility(View.GONE);
+        layoutAdminSections.setVisibility(View.GONE);
+
+        tvName.setText("Loading profile...");
+        tvRole.setText("Checking account");
+        tvEmail.setText("");
+        tvReportsCount.setText("--");
 
         bounceIn(pillHeader, 0L);
         bounceIn(cardIdentity, 70L);
-        bounceIn(layoutStudentSections.getVisibility() == View.VISIBLE ? layoutStudentSections : layoutAdminSections, 140L);
         bounceIn(cardRoleActions, 200L);
 
         if (ivProfileAvatar != null) {
@@ -77,7 +126,9 @@ public class ProfileFragment extends Fragment {
                             .rotation(0f)
                             .scaleX(1f)
                             .scaleY(1f)
-                            .setInterpolator(new OvershootInterpolator(2.4f))
+                            .setInterpolator(
+                                    new OvershootInterpolator(2.4f)
+                            )
                             .setDuration(220L)
                             .start())
                     .start());
@@ -85,134 +136,475 @@ public class ProfileFragment extends Fragment {
 
         if (btnStudentQuickReport != null) {
             addSpringBounce(btnStudentQuickReport);
-            btnStudentQuickReport.setOnClickListener(v -> navigateToTabByKeyword("report"));
+
+            btnStudentQuickReport.setOnClickListener(v -> {
+                if (getActivity() == null) return;
+
+                BottomNavigationView nav =
+                        getActivity().findViewById(
+                                R.id.bottom_navigation
+                        );
+
+                if (nav != null) {
+                    nav.setSelectedItemId(R.id.nav_report);
+                }
+            });
         }
 
         if (btnOpenAdminTriage != null) {
             addSpringBounce(btnOpenAdminTriage);
-            btnOpenAdminTriage.setOnClickListener(v -> {
-                getParentFragmentManager()
-                        .beginTransaction()
-                        .replace(((ViewGroup) requireView().getParent()).getId(), new AdminTriageFragment())
-                        .addToBackStack(null)
-                        .commit();
-            });
-        }
-        addSpringBounce(btnToggleRole);
-        btnToggleRole.setOnClickListener(v -> {
-            UserProfile current = sessionManager.getUserProfile();
-            String nextRole = current.isAdmin() ? "STUDENT_STAFF" : "FACILITIES_ADMIN";
-            UserProfile updated = new UserProfile(
-                    current.getName(),
-                    current.getEmail(),
-                    nextRole,
-                    current.getCampusLocation(),
-                    current.getReportsSubmitted()
-            );
-            sessionManager.saveUserSession(updated);
-            bindProfileData(true);
-            Toast.makeText(
-                    requireContext(),
-                    current.isAdmin() ? "Switched to Campus Student layout" : "Switched to Facilities Admin layout",
-                    Toast.LENGTH_SHORT
-            ).show();
-        });
 
-        addSpringBounce(btnLogout);
-        btnLogout.setOnClickListener(v -> {
-            sessionManager.clearSession();
-            Intent intent = new Intent(requireContext(), LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-        });
+            btnOpenAdminTriage.setEnabled(false);
+
+            btnOpenAdminTriage.setOnClickListener(
+                    v -> openAdminTriage()
+            );
+        }
+
+        if (btnRefreshProfile != null) {
+            addSpringBounce(btnRefreshProfile);
+
+            btnRefreshProfile.setOnClickListener(
+                    v -> refreshProfile()
+            );
+        }
+
+        if (btnLogout != null) {
+            addSpringBounce(btnLogout);
+
+            btnLogout.setOnClickListener(
+                    v -> logout()
+            );
+        }
 
         return view;
     }
 
-    private void navigateToTabByKeyword(String keyword) {
-        if (getActivity() == null) return;
-        BottomNavigationView nav = getActivity().findViewById(R.id.bottom_navigation);
-        if (nav == null) return;
+    @Override
+    public void onViewCreated(
+            @NonNull View view,
+            @Nullable Bundle savedInstanceState) {
 
-        Menu menu = nav.getMenu();
-        for (int i = 0; i < menu.size(); i++) {
-            String title = menu.getItem(i).getTitle() != null
-                    ? menu.getItem(i).getTitle().toString().toLowerCase()
-                    : "";
-            if (title.contains(keyword.toLowerCase())) {
-                nav.setSelectedItemId(menu.getItem(i).getItemId());
-                return;
-            }
-        }
+        super.onViewCreated(view, savedInstanceState);
+
+        refreshProfile();
     }
 
-    private void bindProfileData(boolean animateActiveSection) {
-        UserProfile profile = sessionManager.getUserProfile();
-        boolean admin = profile.isAdmin();
+    // Retrieve the latest user profile from Firestore
+    private void refreshProfile() {
 
-        tvName.setText(profile.getName() != null && !profile.getName().isEmpty()
-                ? profile.getName() : "UM Student");
-        tvEmail.setText(profile.getEmail() != null && !profile.getEmail().isEmpty()
-                ? profile.getEmail() : "student@siswa.um.edu.my");
-        tvReportsCount.setText(String.valueOf(profile.getReportsSubmitted()));
+        if (!isAdded() || getView() == null || profileLoading) {
+            return;
+        }
+
+        String userId = sessionManager.getCurrentUserId();
+
+        if (userId == null) {
+            logout();
+            return;
+        }
+
+        View currentView = getView();
+
+        profileLoading = true;
+
+        layoutStudentSections.setVisibility(View.GONE);
+        layoutAdminSections.setVisibility(View.GONE);
+
+        tvHeaderPillText.setText("My Profile");
+        tvRole.setText("Checking account");
+
+        if (btnOpenAdminTriage != null) {
+            btnOpenAdminTriage.setEnabled(false);
+        }
+
+        db.collection("users")
+                .document(userId)
+                .get(Source.SERVER)
+                .addOnSuccessListener(document -> {
+
+                    if (!isAdded()
+                            || getView() != currentView
+                            || !userId.equals(
+                            sessionManager.getCurrentUserId()
+                    )) {
+                        return;
+                    }
+
+                    profileLoading = false;
+
+                    if (!document.exists()) {
+                        Toast.makeText(
+                                requireContext(),
+                                "User profile not found.",
+                                Toast.LENGTH_LONG
+                        ).show();
+
+                        logout();
+                        return;
+                    }
+
+                    String name = document.getString("name");
+                    String email = document.getString("email");
+                    String role = document.getString("role");
+                    String campus =
+                            document.getString("campusLocation");
+
+                    if (!"STUDENT_STAFF".equals(role)
+                            && !"FACILITIES_ADMIN".equals(role)) {
+
+                        tvRole.setText("Invalid account role");
+
+                        Toast.makeText(
+                                requireContext(),
+                                "Account role could not be verified.",
+                                Toast.LENGTH_LONG
+                        ).show();
+
+                        return;
+                    }
+
+                    Long count =
+                            document.getLong("reportsSubmitted");
+
+                    UserProfile profile = new UserProfile(
+                            name,
+                            email,
+                            role,
+                            campus,
+                            count == null ? 0 : count.intValue()
+                    );
+
+                    sessionManager.saveUserSession(profile);
+
+                    bindProfileData(profile);
+
+                    if (!"FACILITIES_ADMIN".equals(role)) {
+                        loadReportsCount(userId, currentView);
+                    }
+
+                })
+                .addOnFailureListener(error -> {
+
+                    if (!isAdded()
+                            || getView() != currentView
+                            || !userId.equals(
+                            sessionManager.getCurrentUserId()
+                    )) {
+                        return;
+                    }
+
+                    profileLoading = false;
+
+                    tvRole.setText("Unable to verify profile");
+
+                    Toast.makeText(
+                            requireContext(),
+                            "Could not refresh profile. Please try again.",
+                            Toast.LENGTH_LONG
+                    ).show();
+                });
+    }
+
+    // Count actual reports submitted by the current user
+    private void loadReportsCount(
+            String userId,
+            View currentView) {
+
+        tvReportsCount.setText("--");
+
+        db.collection("reports")
+                .whereEqualTo("userId", userId)
+                .count()
+                .get(AggregateSource.SERVER)
+                .addOnSuccessListener(snapshot -> {
+
+                    if (!isAdded()
+                            || getView() != currentView
+                            || !userId.equals(
+                            sessionManager.getCurrentUserId()
+                    )) {
+                        return;
+                    }
+
+                    tvReportsCount.setText(
+                            String.valueOf(snapshot.getCount())
+                    );
+                })
+                .addOnFailureListener(error -> {
+
+                    if (!isAdded()
+                            || getView() != currentView
+                            || !userId.equals(
+                            sessionManager.getCurrentUserId()
+                    )) {
+                        return;
+                    }
+
+                    tvReportsCount.setText("--");
+                });
+    }
+
+    // Display the verified user profile
+    private void bindProfileData(UserProfile profile) {
+
+        if (profile == null) {
+            return;
+        }
+
+        boolean admin =
+                "FACILITIES_ADMIN".equals(profile.getRole());
+
+        tvName.setText(
+                profile.getName() != null
+                        && !profile.getName().isEmpty()
+                        ? profile.getName()
+                        : "UM User"
+        );
+
+        tvEmail.setText(
+                profile.getEmail() != null
+                        ? profile.getEmail()
+                        : ""
+        );
 
         if (ivProfileAvatar != null) {
-            ivProfileAvatar.setImageResource(R.drawable.ic_sippy_mascot);
+            ivProfileAvatar.setImageResource(
+                    R.drawable.ic_sippy_mascot
+            );
         }
 
         if (admin) {
-            tvHeaderPillText.setText("Facilities Admin Workspace");
+
+            tvHeaderPillText.setText(
+                    "Facilities Admin Workspace"
+            );
+
             tvRole.setText("Facilities Admin");
-            tvRole.setTextColor(ContextCompat.getColor(requireContext(), R.color.peach_card_bg));
+
+            tvRole.setTextColor(
+                    ContextCompat.getColor(
+                            requireContext(),
+                            R.color.peach_card_bg
+                    )
+            );
+
             tvAccountBadge.setText("Admin");
 
             layoutStudentSections.setVisibility(View.GONE);
             layoutAdminSections.setVisibility(View.VISIBLE);
-            if (animateActiveSection) {
-                bounceIn(layoutAdminSections, 0L);
+
+            if (btnOpenAdminTriage != null) {
+                btnOpenAdminTriage.setEnabled(true);
             }
+
+            bounceIn(layoutAdminSections, 0L);
+
         } else {
-            tvHeaderPillText.setText("Campus Hydration Hero");
-            tvRole.setText("Campus Student");
-            tvRole.setTextColor(ContextCompat.getColor(requireContext(), R.color.mint_algae));
+
+            tvHeaderPillText.setText(
+                    "Campus Hydration Hero"
+            );
+
+            tvRole.setText("Campus Student / Staff");
+
+            tvRole.setTextColor(
+                    ContextCompat.getColor(
+                            requireContext(),
+                            R.color.mint_algae
+                    )
+            );
+
             tvAccountBadge.setText("Active");
 
             layoutStudentSections.setVisibility(View.VISIBLE);
             layoutAdminSections.setVisibility(View.GONE);
-            if (animateActiveSection) {
-                bounceIn(layoutStudentSections, 0L);
+
+            if (btnOpenAdminTriage != null) {
+                btnOpenAdminTriage.setEnabled(false);
             }
+
+            bounceIn(layoutStudentSections, 0L);
+        }
+    }
+
+    // Verify the administrator role before opening triage
+    private void openAdminTriage() {
+
+        String userId = sessionManager.getCurrentUserId();
+
+        if (userId == null) {
+            logout();
+            return;
+        }
+
+        if (profileLoading || getView() == null) {
+            return;
+        }
+
+        View currentView = getView();
+
+        btnOpenAdminTriage.setEnabled(false);
+
+        db.collection("users")
+                .document(userId)
+                .get(Source.SERVER)
+                .addOnSuccessListener(document -> {
+
+                    if (!isAdded()
+                            || getView() != currentView
+                            || !userId.equals(
+                            sessionManager.getCurrentUserId()
+                    )) {
+                        return;
+                    }
+
+                    String role = document.getString("role");
+
+                    if (!document.exists()
+                            || !"FACILITIES_ADMIN".equals(role)) {
+
+                        Toast.makeText(
+                                requireContext(),
+                                "Administrator access required.",
+                                Toast.LENGTH_SHORT
+                        ).show();
+
+                        refreshProfile();
+                        return;
+                    }
+
+                    if (getParentFragmentManager().isStateSaved()) {
+                        btnOpenAdminTriage.setEnabled(true);
+                        return;
+                    }
+
+                    btnOpenAdminTriage.setEnabled(true);
+
+                    getParentFragmentManager()
+                            .beginTransaction()
+                            .replace(
+                                    R.id.fragment_container,
+                                    new AdminTriageFragment()
+                            )
+                            .addToBackStack(null)
+                            .commit();
+                })
+                .addOnFailureListener(error -> {
+
+                    if (!isAdded()
+                            || getView() != currentView
+                            || !userId.equals(
+                            sessionManager.getCurrentUserId()
+                    )) {
+                        return;
+                    }
+
+                    btnOpenAdminTriage.setEnabled(true);
+
+                    Toast.makeText(
+                            requireContext(),
+                            "Could not verify administrator access.",
+                            Toast.LENGTH_LONG
+                    ).show();
+                });
+    }
+
+    // Sign out from Firebase and clear the local cache
+    private void logout() {
+
+        if (!isAdded()) return;
+
+        sessionManager.clearSession();
+
+        Intent intent = new Intent(
+                requireContext(),
+                LoginActivity.class
+        );
+
+        intent.setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK |
+                        Intent.FLAG_ACTIVITY_CLEAR_TASK
+        );
+
+        startActivity(intent);
+
+        if (getActivity() != null) {
+            getActivity().finish();
         }
     }
 
     private void addSpringBounce(View view) {
+
+        if (view == null) return;
+
         view.setOnTouchListener((v, event) -> {
-            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
-                v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90L).start();
-            } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
-                    || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
-                v.animate().scaleX(1f).scaleY(1f)
-                        .setInterpolator(new OvershootInterpolator(2.0f))
-                        .setDuration(200L).start();
+
+            if (event.getAction()
+                    == android.view.MotionEvent.ACTION_DOWN) {
+
+                v.animate()
+                        .scaleX(0.96f)
+                        .scaleY(0.96f)
+                        .setDuration(90L)
+                        .start();
+
+            } else if (event.getAction()
+                    == android.view.MotionEvent.ACTION_UP
+                    || event.getAction()
+                    == android.view.MotionEvent.ACTION_CANCEL) {
+
+                v.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setInterpolator(
+                                new OvershootInterpolator(2.0f)
+                        )
+                        .setDuration(200L)
+                        .start();
             }
+
             return false;
         });
     }
 
     private void bounceIn(View target, long delay) {
+
         if (target == null) return;
+
         target.setAlpha(0f);
         target.setScaleX(0.94f);
         target.setScaleY(0.94f);
         target.setTranslationY(22f);
+
         target.animate()
                 .alpha(1f)
                 .scaleX(1f)
                 .scaleY(1f)
                 .translationY(0f)
-                .setInterpolator(new OvershootInterpolator(1.35f))
+                .setInterpolator(
+                        new OvershootInterpolator(1.35f)
+                )
                 .setStartDelay(delay)
                 .setDuration(360L)
                 .start();
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+
+        profileLoading = false;
+
+        tvHeaderPillText = null;
+        tvName = null;
+        tvRole = null;
+        tvEmail = null;
+        tvReportsCount = null;
+        tvAccountBadge = null;
+        ivProfileAvatar = null;
+        layoutStudentSections = null;
+        layoutAdminSections = null;
+        btnOpenAdminTriage = null;
     }
 }

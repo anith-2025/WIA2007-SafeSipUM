@@ -13,3 +13,40 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Android generated files
+/app/build/
+/.kotlin/
+
+# Python generated files
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Local environment configuration
+.env
+.env.*
+!.env.example
+
+# Firebase administrator credentials
+firebase-admin-key.json
+*-firebase-adminsdk-*.json
+service-account.json
+.safesip-credentials/
+
+# Private signing credentials
+*.jks
+*.keystore
+keystore.properties
+# Firebase emulator and JavaScript testing
+node_modules/
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+firestore-debug.*.log
+ui-debug.log
+ui-debug.*.log
+.firebase/
+firebase-export-*/

@@ -1,0 +1,35 @@
+**********************
+Windows PowerShell transcript start
+Start time: 20261220134825
+Username: DESKTOP-5RI0DGL\Abdullah
+RunAs User: DESKTOP-5RI0DGL\Abdullah
+Configuration Name:
+Machine: DESKTOP-5RI0DGL (Microsoft Windows NT 10.0.26300.0)
+Host Application: powershell.exe -NoExit -ExecutionPolicy Bypass -File C:\Program Files\Android\Android Studio\plugins\terminal\shell-integrations\powershell\powershell-integration.ps1
+Process ID: 22916
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is .\docs\testing\maintenance-transactions\production_maintenance_verification_results.txt
+]1341;command_finished;exit_code=0;current_directory=433A5C55736572735C416264756C6C61685C416E64726F696453747564696F50726F6A656374735C574941323030372D53616665536970554D]1341;prompt_startedPS C:\Users\Abdullah\AndroidStudioProjects\WIA2007-SafeSipUM> ]1341;prompt_finished
+PS>python -u .\scripts\test_maintenance_production.py
+
+]1341;command_finished;exit_code=0;current_directory=433A5C55736572735C416264756C6C61685C416E64726F696453747564696F50726F6A656374735C574941323030372D53616665536970554D]1341;prompt_startedPS C:\Users\Abdullah\AndroidStudioProjects\WIA2007-SafeSipUM> ]1341;prompt_finished
+PS>$productionTestExitCode = $LASTEXITCODE
+]1341;command_finished;exit_code=0;current_directory=433A5C55736572735C416264756C6C61685C416E64726F696453747564696F50726F6A656374735C574941323030372D53616665536970554D]1341;prompt_startedPS C:\Users\Abdullah\AndroidStudioProjects\WIA2007-SafeSipUM> ]1341;prompt_finished
+]1341;prompt_startedPS C:\Users\Abdullah\AndroidStudioProjects\WIA2007-SafeSipUM> ]1341;prompt_finished
+PS>Write-Host "Execution exit code: $productionTestExitCode"
+Execution exit code: 0
+]1341;command_finished;exit_code=0;current_directory=433A5C55736572735C416264756C6C61685C416E64726F696453747564696F50726F6A656374735C574941323030372D53616665536970554D]1341;prompt_startedPS C:\Users\Abdullah\AndroidStudioProjects\WIA2007-SafeSipUM> ]1341;prompt_finished
+]1341;prompt_startedPS C:\Users\Abdullah\AndroidStudioProjects\WIA2007-SafeSipUM> ]1341;prompt_finished
+PS>Stop-Transcript
+**********************
+Windows PowerShell transcript end
+End time: 20261220134922
+**********************

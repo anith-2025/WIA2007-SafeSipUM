@@ -1,0 +1,20 @@
+{
+  "name": "safesip-um-firebase-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Isolated Firestore security and maintenance transaction tests for SafeSip UM.",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test --test-concurrency=1",
+    "test:smoke": "node --test --test-concurrency=1 emulator.smoke.test.js",
+    "test:baseline": "node --test --test-concurrency=1 baseline.rules.test.js",
+    "test:maintenance": "node --test --test-concurrency=1 maintenance.rules.test.js"
+  },
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.5.1"
+  }
+}

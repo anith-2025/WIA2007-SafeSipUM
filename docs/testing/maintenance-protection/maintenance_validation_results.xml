@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.safesip.um.repositories.MaintenanceValidationTest" tests="32" skipped="0" failures="0" errors="0" timestamp="2026-12-20T01:41:42.102Z" hostname="DESKTOP-5RI0DGL" time="0.025">
+  <properties/>
+  <testcase name="workingStatusAtInitiationIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.005"/>
+  <testcase name="whitespaceReportIdIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="stationDocumentPathIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="lowPressureInitiationIsAccepted" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.001"/>
+  <testcase name="nullReportIdIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="nullReportListIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="nullStationIdIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.001"/>
+  <testcase name="emptyReportIdIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="reportDocumentPathIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="excessiveMaintenanceMessageIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.001"/>
+  <testcase name="completionWithLowPressureStationIsAccepted" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="completionWithOutOfOrderStationIsAccepted" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="fourReportsAreRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="nullCompletionNotificationIdIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="unknownInitiationStatusIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="emptyMaintenanceTitleIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="unknownCompletionStatusIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.001"/>
+  <testcase name="reportIdWithSurroundingSpacesIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="maximumThreeReportsAreAccepted" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.001"/>
+  <testcase name="excessiveMaintenanceTitleIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="twoReportMaintenanceIsAccepted" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="stationIdWithSurroundingSpacesIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="duplicateReportIdsAreRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.001"/>
+  <testcase name="emptyReportListIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="emptyStationIdIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.001"/>
+  <testcase name="singleReportMaintenanceIsAccepted" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="notificationDocumentPathIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.001"/>
+  <testcase name="emptyMaintenanceMessageIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="emptyCompletionNotificationIdIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="completionWithWorkingStationIsAccepted" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="nullInitiationStatusIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <testcase name="nullCompletionStatusIsRejected" classname="com.safesip.um.repositories.MaintenanceValidationTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
