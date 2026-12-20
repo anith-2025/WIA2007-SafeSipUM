@@ -41,6 +41,12 @@ All tests in the final listed suites passed.
 
 The total excludes repeated historical test executions and earlier development-stage test results.
 
+These results represent Member 2's completed backend verification before the combined Member 2 and Member 4 corrections.
+
+Member 4 subsequently verified 146 current Firestore rules test cases, including 20 dedicated report photo tests.
+
+The 126 existing Firestore smoke, baseline and maintenance tests overlap with Member 2's results. Therefore, the individual testing totals must not be added together as independent test cases.
+
 ## 4. Android Unit Testing
 
 | Test Class | Passed |
@@ -144,7 +150,9 @@ Verified:
 - Initial report counter display.
 - Administrator triage button hidden from the student account.
 
-The campus location was confirmed in Firestore but is not currently displayed in the profile interface.
+During the original runtime verification, the campus location was confirmed in Firestore but was not displayed in the profile interface.
+
+Campus location display was subsequently implemented during the combined integration review and successfully verified for both student and administrator accounts.
 
 ### 7.2 Station Map
 
@@ -228,19 +236,70 @@ Additional testing directories contain earlier security verification results, va
 
 The successful automated and runtime tests do not establish that every application feature is complete.
 
+Report submission, camera-origin photo storage, gallery selection, report history, real-time advisories and administrator management were subsequently verified during Member 4 testing.
+
+Detailed evidence and remaining limitations are documented in MEMBER4_TESTING_SUMMARY.md.
+
 The following remain outside the completed verification scope:
 
-- End-to-end report submission through the final Android interface.
-- Actual camera and gallery image upload.
-- Final notification interface integration.
 - Background push notification delivery.
 - Actual Android maintenance transaction execution through the triage interface.
 - AI triage integration with live Firestore reports.
 - Comprehensive offline and network interruption testing.
 - Formal performance and large-scale load testing.
 - Complete registration and account lifecycle runtime coverage.
+- Exhaustive account-switching and Android backup behaviour testing.
 
-These limitations should be addressed during remaining module integration and final system testing.
+### Combined Integration Corrections
+
+The combined Member 2 and Member 4 review introduced:
+
+- Additional asynchronous authentication UID safeguards.
+- Exact administrator role matching.
+- Consistent three-report association validation.
+- Actual administrator profile statistics.
+- Campus location display.
+- Profile refresh generation safeguards.
+- Photo attachment ownership safeguards.
+- Android backup security configuration.
+
+These corrections have been implemented and inspected through Git differences.
+
+### Final Combined Verification Results
+
+The combined application was successfully compiled using:
+
+`gradlew.bat :app:assembleDebug :app:testDebugUnitTest`
+
+The build completed in 11 seconds.
+
+| Verification | Result |
+|---|---|
+| Android unit tests | 98/98 passed |
+| Test failures | 0 |
+| Test errors | 0 |
+| Skipped tests | 0 |
+| Student visual checks | 9/9 passed |
+| Student behavioural checks | 4/4 passed |
+| Administrator visual checks | 10/10 passed |
+| Administrator behavioural checks | 6/6 passed |
+
+The targeted runtime checks confirmed normal authentication, account separation, campus location display, profile refresh, navigation and administrator zero-count statistics.
+
+The original Firestore security and production maintenance verification results were retained as historical evidence. They were not repeated because the relevant Firestore rules and coordinated maintenance implementation were unchanged.
+
+### Final Security Cleanup
+
+- Inspected both unpushed Git commit snapshots for credential indicators.
+- Scanned 52 testing evidence files using eight credential detection patterns.
+- No matching credential indicators were detected.
+- Verified Firebase Android client configuration.
+- Extended Git exclusions for additional private credential formats.
+- Identified and revoked the temporary Firebase Admin service account key.
+- Removed the corresponding local credential file.
+- Confirmed that the Firebase Admin SDK service account remained enabled.
+
+The credential inspection was targeted and does not constitute an exhaustive security audit.
 
 ## 11. AI-Assisted Development
 

@@ -111,6 +111,13 @@
                     android:text="student@siswa.um.edu.my"
                     android:textColor="#CBE8FC"
                     android:textSize="12sp" />
+                <TextView
+                    android:id="@+id/tvProfileCampusLocation"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="#CBE8FC"
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -347,7 +354,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Priority Alerts"
+                            android:text="Pending Reports"
                             android:textColor="@color/text_inky"
                             android:textSize="11sp"
                             android:textStyle="bold" />

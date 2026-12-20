@@ -60,6 +60,6 @@ public class UserProfile {
     }
 
     public boolean isAdmin() {
-        return "FACILITIES_ADMIN".equalsIgnoreCase(role) || "ADMIN".equalsIgnoreCase(role);
+        return "FACILITIES_ADMIN".equals(role);
     }
 }

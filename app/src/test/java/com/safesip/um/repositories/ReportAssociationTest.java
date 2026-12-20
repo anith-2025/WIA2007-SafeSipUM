@@ -52,11 +52,12 @@ public class ReportAssociationTest {
         );
     }
 
+
     @Test
-    public void maximumTenReportIdsAreAccepted() {
+    public void maximumThreeReportIdsAreAccepted() {
         assertNull(
                 NotificationRepository.validateReportIds(
-                        createReportIds(10)
+                        createReportIds(3)
                 )
         );
     }
@@ -81,11 +82,12 @@ public class ReportAssociationTest {
         );
     }
 
+
     @Test
-    public void elevenReportIdsAreRejected() {
+    public void fourReportIdsAreRejected() {
         assertNotNull(
                 NotificationRepository.validateReportIds(
-                        createReportIds(11)
+                        createReportIds(4)
                 )
         );
     }

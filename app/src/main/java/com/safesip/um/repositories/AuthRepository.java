@@ -38,6 +38,12 @@ public class AuthRepository {
                         return;
                     }
 
+                    String userId = user.getUid();
+
+                    if (!isCurrentUser(userId)) {
+                        return;
+                    }
+
                     String registeredEmail = user.getEmail();
 
                     Map<String, Object> profile = new HashMap<>();
@@ -49,9 +55,13 @@ public class AuthRepository {
                     profile.put("reportsSubmitted", 0);
 
                     db.collection("users")
-                            .document(user.getUid())
+                            .document(userId)
                             .set(profile)
                             .addOnSuccessListener(unused -> {
+
+                                if (!isCurrentUser(userId)) {
+                                    return;
+                                }
 
                                 UserProfile userProfile =
                                         new UserProfile(
@@ -66,9 +76,25 @@ public class AuthRepository {
 
                             })
                             .addOnFailureListener(error -> {
+
+                                if (!isCurrentUser(userId)) {
+                                    return;
+                                }
+
                                 user.delete()
                                         .addOnCompleteListener(task -> {
-                                            auth.signOut();
+
+                                            FirebaseUser currentUser =
+                                                    auth.getCurrentUser();
+
+                                            if (currentUser != null
+                                                    && !isCurrentUser(userId)) {
+                                                return;
+                                            }
+
+                                            if (isCurrentUser(userId)) {
+                                                auth.signOut();
+                                            }
 
                                             if (task.isSuccessful()) {
                                                 callback.onFailure(
@@ -92,8 +118,21 @@ public class AuthRepository {
                       AuthCallback callback) {
 
         auth.signInWithEmailAndPassword(email, password)
-                .addOnSuccessListener(result ->
-                        getCurrentProfile(callback))
+                .addOnSuccessListener(result -> {
+
+                    FirebaseUser user = result.getUser();
+
+                    if (user == null) {
+                        callback.onFailure("Login failed.");
+                        return;
+                    }
+
+                    if (!isCurrentUser(user.getUid())) {
+                        return;
+                    }
+
+                    getCurrentProfile(callback);
+                })
                 .addOnFailureListener(error ->
                         callback.onFailure(error.getMessage()));
     }
@@ -108,10 +147,16 @@ public class AuthRepository {
             return;
         }
 
+        String userId = user.getUid();
+
         db.collection("users")
-                .document(user.getUid())
+                .document(userId)
                 .get()
                 .addOnSuccessListener(document -> {
+
+                    if (!isCurrentUser(userId)) {
+                        return;
+                    }
 
                     if (!document.exists()) {
                         auth.signOut();
@@ -141,6 +186,11 @@ public class AuthRepository {
 
                 })
                 .addOnFailureListener(error -> {
+
+                    if (!isCurrentUser(userId)) {
+                        return;
+                    }
+
                     auth.signOut();
                     callback.onFailure(error.getMessage());
                 });
@@ -157,6 +207,16 @@ public class AuthRepository {
         FirebaseUser user = auth.getCurrentUser();
 
         return user == null ? null : user.getUid();
+    }
+
+    // Verify that an asynchronous operation still belongs
+    // to the currently authenticated user.
+    private boolean isCurrentUser(String expectedUserId) {
+        FirebaseUser currentUser = auth.getCurrentUser();
+
+        return currentUser != null
+                && expectedUserId != null
+                && expectedUserId.equals(currentUser.getUid());
     }
 
     // Logout the current user

@@ -37,6 +37,9 @@ public class ProfileFragment extends Fragment {
     private TextView tvName;
     private TextView tvRole;
     private TextView tvEmail;
+    private TextView tvCampusLocation;
+    private TextView tvPendingReportsCount;
+    private TextView tvActiveTicketsCount;
     private TextView tvReportsCount;
     private TextView tvAccountBadge;
 
@@ -47,6 +50,7 @@ public class ProfileFragment extends Fragment {
     private Button btnOpenAdminTriage;
 
     private boolean profileLoading = false;
+    private int profileGeneration = 0;
 
     @Nullable
     @Override
@@ -82,6 +86,14 @@ public class ProfileFragment extends Fragment {
         tvName = view.findViewById(R.id.tvProfileName);
         tvRole = view.findViewById(R.id.tvProfileRole);
         tvEmail = view.findViewById(R.id.tvProfileEmail);
+        tvCampusLocation =
+                view.findViewById(R.id.tvProfileCampusLocation);
+
+        tvPendingReportsCount =
+                view.findViewById(R.id.tvAdminHighPriorityCount);
+
+        tvActiveTicketsCount =
+                view.findViewById(R.id.tvAdminOpenRepairsCount);
         tvReportsCount = view.findViewById(R.id.tvReportsCount);
         tvAccountBadge = view.findViewById(R.id.tvAccountBadge);
 
@@ -207,6 +219,18 @@ public class ProfileFragment extends Fragment {
         refreshProfile();
     }
 
+    // Verify that a profile callback belongs to the latest refresh.
+    private boolean isProfileRequestActive(
+            String userId,
+            View currentView,
+            int generation) {
+
+        return isAdded()
+                && getView() == currentView
+                && generation == profileGeneration
+                && userId.equals(sessionManager.getCurrentUserId());
+    }
+
     // Retrieve the latest user profile from Firestore
     private void refreshProfile() {
 
@@ -222,6 +246,7 @@ public class ProfileFragment extends Fragment {
         }
 
         View currentView = getView();
+        int generation = ++profileGeneration;
 
         profileLoading = true;
 
@@ -229,7 +254,15 @@ public class ProfileFragment extends Fragment {
         layoutAdminSections.setVisibility(View.GONE);
 
         tvHeaderPillText.setText("My Profile");
+        tvName.setText("Loading profile...");
         tvRole.setText("Checking account");
+        tvEmail.setText("");
+        tvCampusLocation.setText("");
+        tvAccountBadge.setText("--");
+
+        tvReportsCount.setText("--");
+        tvPendingReportsCount.setText("--");
+        tvActiveTicketsCount.setText("--");
 
         if (btnOpenAdminTriage != null) {
             btnOpenAdminTriage.setEnabled(false);
@@ -240,11 +273,8 @@ public class ProfileFragment extends Fragment {
                 .get(Source.SERVER)
                 .addOnSuccessListener(document -> {
 
-                    if (!isAdded()
-                            || getView() != currentView
-                            || !userId.equals(
-                            sessionManager.getCurrentUserId()
-                    )) {
+                    if (!isProfileRequestActive(
+                            userId, currentView, generation)) {
                         return;
                     }
 
@@ -270,6 +300,7 @@ public class ProfileFragment extends Fragment {
                     if (!"STUDENT_STAFF".equals(role)
                             && !"FACILITIES_ADMIN".equals(role)) {
 
+                        tvName.setText("Profile unavailable");
                         tvRole.setText("Invalid account role");
 
                         Toast.makeText(
@@ -296,23 +327,25 @@ public class ProfileFragment extends Fragment {
 
                     bindProfileData(profile);
 
-                    if (!"FACILITIES_ADMIN".equals(role)) {
-                        loadReportsCount(userId, currentView);
+                    if ("FACILITIES_ADMIN".equals(role)) {
+                        loadAdminStatistics(
+                                userId, currentView, generation);
+                    } else {
+                        loadReportsCount(
+                                userId, currentView, generation);
                     }
 
                 })
                 .addOnFailureListener(error -> {
 
-                    if (!isAdded()
-                            || getView() != currentView
-                            || !userId.equals(
-                            sessionManager.getCurrentUserId()
-                    )) {
+                    if (!isProfileRequestActive(
+                            userId, currentView, generation)) {
                         return;
                     }
 
                     profileLoading = false;
 
+                    tvName.setText("Profile unavailable");
                     tvRole.setText("Unable to verify profile");
 
                     Toast.makeText(
@@ -326,7 +359,8 @@ public class ProfileFragment extends Fragment {
     // Count actual reports submitted by the current user
     private void loadReportsCount(
             String userId,
-            View currentView) {
+            View currentView,
+            int generation) {
 
         tvReportsCount.setText("--");
 
@@ -336,11 +370,8 @@ public class ProfileFragment extends Fragment {
                 .get(AggregateSource.SERVER)
                 .addOnSuccessListener(snapshot -> {
 
-                    if (!isAdded()
-                            || getView() != currentView
-                            || !userId.equals(
-                            sessionManager.getCurrentUserId()
-                    )) {
+                    if (!isProfileRequestActive(
+                            userId, currentView, generation)) {
                         return;
                     }
 
@@ -350,17 +381,91 @@ public class ProfileFragment extends Fragment {
                 })
                 .addOnFailureListener(error -> {
 
-                    if (!isAdded()
-                            || getView() != currentView
-                            || !userId.equals(
-                            sessionManager.getCurrentUserId()
-                    )) {
+                    if (!isProfileRequestActive(
+                            userId, currentView, generation)) {
                         return;
                     }
 
                     tvReportsCount.setText("--");
                 });
     }
+
+    // Retrieve administrator statistics from current server records.
+    private void loadAdminStatistics(
+            String userId,
+            View currentView,
+            int generation) {
+
+        tvPendingReportsCount.setText("--");
+        tvActiveTicketsCount.setText("--");
+
+        // Count reports awaiting maintenance action.
+        db.collection("reports")
+                .whereEqualTo("status", "Pending")
+                .count()
+                .get(AggregateSource.SERVER)
+                .addOnSuccessListener(snapshot -> {
+
+                    if (!isProfileRequestActive(
+                            userId, currentView, generation)) {
+                        return;
+                    }
+
+                    tvPendingReportsCount.setText(
+                            String.valueOf(snapshot.getCount())
+                    );
+                })
+                .addOnFailureListener(error -> {
+
+                    if (!isProfileRequestActive(
+                            userId, currentView, generation)) {
+                        return;
+                    }
+
+                    tvPendingReportsCount.setText("--");
+                });
+
+        // Count active report-linked maintenance operations.
+        db.collection("notifications")
+                .whereEqualTo("status", "In Progress")
+                .get(Source.SERVER)
+                .addOnSuccessListener(snapshot -> {
+
+                    if (!isProfileRequestActive(
+                            userId, currentView, generation)) {
+                        return;
+                    }
+
+                    int activeTickets = 0;
+
+                    for (com.google.firebase.firestore.DocumentSnapshot
+                            document : snapshot.getDocuments()) {
+
+                        Object reportIds = document.get("reportIds");
+
+                        if (reportIds instanceof java.util.List
+                                && !((java.util.List<?>) reportIds).isEmpty()) {
+
+                            activeTickets++;
+                        }
+                    }
+
+                    tvActiveTicketsCount.setText(
+                            String.valueOf(activeTickets)
+                    );
+                })
+                .addOnFailureListener(error -> {
+
+                    if (!isProfileRequestActive(
+                            userId, currentView, generation)) {
+                        return;
+                    }
+
+                    tvActiveTicketsCount.setText("--");
+                });
+    }
+
+
 
     // Display the verified user profile
     private void bindProfileData(UserProfile profile) {
@@ -383,6 +488,15 @@ public class ProfileFragment extends Fragment {
                 profile.getEmail() != null
                         ? profile.getEmail()
                         : ""
+        );
+
+        String campusLocation = profile.getCampusLocation();
+
+        tvCampusLocation.setText(
+                campusLocation != null
+                        && !campusLocation.trim().isEmpty()
+                        ? "Campus: " + campusLocation
+                        : "Campus: Not specified"
         );
 
         if (ivProfileAvatar != null) {
@@ -631,13 +745,17 @@ public class ProfileFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
 
+        profileGeneration++;
         profileLoading = false;
 
         tvHeaderPillText = null;
         tvName = null;
         tvRole = null;
         tvEmail = null;
+        tvCampusLocation = null;
         tvReportsCount = null;
+        tvPendingReportsCount = null;
+        tvActiveTicketsCount = null;
         tvAccountBadge = null;
         ivProfileAvatar = null;
         layoutStudentSections = null;

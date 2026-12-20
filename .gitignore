@@ -50,3 +50,10 @@ ui-debug.log
 ui-debug.*.log
 .firebase/
 firebase-export-*/
+
+# Additional private credential formats
+*.pem
+*.key
+*.p12
+*.pfx
+*.ppk

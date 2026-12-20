@@ -27,7 +27,7 @@ public class NotificationRepository {
     public static final String STATUS_IN_PROGRESS = "In Progress";
     public static final String STATUS_REPAIRED = "Repaired";
 
-    public static final int MAX_ASSOCIATED_REPORTS = 10;
+    public static final int MAX_ASSOCIATED_REPORTS = 3;
 
     private static final String TAG = "SafeSipNotifications";
 

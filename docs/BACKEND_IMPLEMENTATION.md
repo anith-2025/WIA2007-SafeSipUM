@@ -85,7 +85,7 @@ Collection: `reports`
 | issueCategory | String | Reported issue category |
 | rating | Number | Station rating from 1 to 5 |
 | feedback | String | Additional user feedback |
-| photoUrl | String | Optional HTTPS photo URL |
+| photoUrl | String | Legacy optional HTTPS photo URL; empty when separate Firestore photo storage is used |
 | status | String | Report processing status |
 | createdAt | Timestamp | Report submission time |
 | maintenanceNotificationId | String, optional | Associated maintenance operation |
@@ -131,6 +131,25 @@ A coordinated maintenance operation supports a maximum of three associated repor
 
 The Repaired notification status indicates that the maintenance operation has been completed. The final station status is recorded separately.
 
+### 3.5 Report Photos Collection
+
+Collection: `reportPhotos`
+
+Each optional photo document uses the same document ID as its associated report.
+
+| Field | Data Type | Description |
+|---|---|---|
+| userId | String | UID of the report owner |
+| imageData | Bytes | Compressed JPEG image data |
+| contentType | String | image/jpeg |
+| createdAt | Timestamp | Server-generated creation timestamp |
+
+Photo attachments are limited to 150 KiB.
+
+Reports and their optional photo documents are created using an atomic Firestore write batch. Photo retrieval is restricted to the report owner or an authorized facilities administrator.
+
+This collection was introduced during Member 4 integration without requiring a separate Firebase Cloud Storage billing dependency.
+
 ## 4. Database Relationships
 
 Although Firestore does not enforce relational foreign keys automatically, document references and security rules are used to maintain logical relationships.
@@ -141,14 +160,23 @@ Although Firestore does not enforce relational foreign keys automatically, docum
 - One coordinated maintenance notification can reference up to three reports.
 - A station can have only one active coordinated maintenance operation at a time.
 - A report associated with a maintenance operation cannot be independently reassigned or resolved through ordinary client updates.
+- One report can have zero or one associated photo document.
+- A photo document must reference its report through the same document ID and matching owner UID.
 
 These relationships are enforced through repository validation and Firestore Security Rules.
+
 
 ## 5. Repository Implementation
 
 ### 5.1 AuthRepository.java
 
 Responsibilities:
+
+During the combined integration review, additional UID checks were introduced to prevent outdated asynchronous authentication callbacks from affecting a different authenticated account.
+
+Administrator role matching uses the exact FACILITIES_ADMIN role value, consistent with Firestore Security Rules.
+
+These checks improve account consistency but do not distinguish separate authentication sessions belonging to the same UID.
 
 - User registration and authentication.
 - Firestore user profile creation.
@@ -184,7 +212,9 @@ Responsibilities:
 - Updating eligible report statuses.
 - Protecting maintenance-associated reports against independent modifications.
 
-Report validation includes station identifiers, issue categories, ratings, feedback length and optional photo URLs.
+Report validation includes station identifiers, issue categories, ratings, feedback length, optional legacy photo URLs and compressed photo attachment size.
+
+Following Member 4 integration, the repository supports atomic report and photo creation, together with authorized on-demand photo retrieval.
 
 ### 5.4 NotificationRepository.java
 
@@ -197,6 +227,8 @@ Responsibilities:
 - Updating eligible advisory statuses.
 - Deleting eligible general advisories.
 - Protecting coordinated maintenance notifications from independent modifications.
+
+The maximum associated report count is three, consistent with MaintenanceRepository and the deployed Firestore Security Rules.
 
 ### 5.5 MaintenanceRepository.java
 
@@ -310,43 +342,85 @@ Privileged Firebase service account credentials are maintained outside the Git r
 
 Firebase authentication and profile retrieval are integrated with the Android login, registration and profile components.
 
-Administrator triage navigation is restricted according to the user's role.
+Administrator triage navigation is restricted according to the verified user role.
+
+The Profile module displays the user's name, email, role and campus location.
+
+Student report statistics are retrieved using a server-side count of the user's actual submitted reports.
+
+Administrator statistics display:
+
+- Pending Reports: Number of reports with Pending status.
+- Active Tickets: Number of In Progress maintenance notifications containing associated report IDs.
+
+General maintenance advisories are excluded from the Active Tickets count.
+
+Profile statistics are refreshed when the profile is loaded or refreshed. Request generation and UID checks prevent outdated callbacks from overwriting newer profile information.
 
 ### Water Station Map
 
-Station retrieval, search, filtering and real-time synchronization are integrated with the map module.
+Station retrieval, search, filtering and real-time synchronization are integrated with the Map module.
 
 ### Crowdsourcing and Notifications
 
-The report and notification repositories provide the backend operations required by the crowdsourcing and notification modules.
+Member 4 integrated the reporting and notification interfaces with the existing Firebase repositories.
 
-The final report submission interface, media handling, notification presentation and station selection integration require completion within the corresponding application module.
+The combined implementation supports:
+
+- Report submission using actual water station records.
+- Camera and gallery photo attachments.
+- Atomic report and photo storage.
+- Student report history and administrator report viewing.
+- Authorized photo retrieval.
+- Real-time maintenance advisories.
+- Administrator advisory management.
+- Independent administrator station status updates.
 
 ### AI Maintenance Triage
 
-The maintenance repository provides coordinated maintenance initiation and completion operations for integration with the AI maintenance triage module.
+The maintenance repository provides coordinated maintenance initiation and completion operations.
 
-The triage module must retrieve actual Firestore reports, retain associated report identifiers and connect its maintenance actions to the repository.
+The AI triage module must retrieve actual Firestore reports, retain associated report identifiers and connect its maintenance actions to the repository.
+
+This integration remains outstanding.
+
+### Android Application Security
+
+Application backups have been disabled in the Android manifest.
+
+Explicit backup exclusion rules restrict application data from cloud backups and supported device-to-device transfer mechanisms.
+
+These measures reduce unnecessary backup exposure but do not constitute local storage encryption.
 
 ## 11. Current Limitations
 
-- Report and notification UI integration remains incomplete.
-- Photo URL validation is implemented, but actual image upload and storage integration remain incomplete.
-- Real-time Firestore notifications are not equivalent to background push notifications.
+- Real-time Firestore advisories are not equivalent to background push notifications.
 - The AI maintenance triage interface currently uses sample data.
 - Coordinated maintenance has not yet been executed through the actual Android triage interface.
-- The student campus location is stored in Firestore but is not currently displayed in the profile interface.
-- Some profile statistics remain placeholders.
-- The stored reportsSubmitted field is not currently maintained as an authoritative aggregate by report submission operations.
+- The stored reportsSubmitted field is retained for compatibility and is not maintained as an authoritative aggregate.
+- Administrator profile statistics are refreshed on demand rather than through continuous snapshot listeners.
+- The Active Tickets statistic retrieves in-progress notification documents and may require optimization at larger scale.
+- Some unrelated profile statistics, including refill statistics, remain placeholders.
+- Registration validates email format but does not enforce a university-only email domain.
+- UID-based safeguards do not distinguish separate sessions belonging to the same account.
+- Comprehensive offline, account lifecycle and backup behaviour testing remain outstanding.
 - Formal performance and large-scale load testing have not been completed.
 
-These limitations should be addressed or documented during final module integration and project evaluation.
+The latest combined source-code corrections have been implemented and reviewed.
+
+The combined application compiled successfully and all 98 Android unit tests passed, with no failures, errors or skipped tests.
+
+Targeted student and administrator runtime verification confirmed correct profile information, campus location display, role-specific controls, profile refresh and navigation behaviour.
+
+Administrator statistics displayed the expected zero counts against the existing database. Non-zero administrator statistics and exhaustive asynchronous authentication scenarios were not independently runtime-tested.
 
 ## 12. Testing
 
 The backend was verified using Android unit tests, Firestore emulator tests, production security verification and Android runtime checks.
 
-The final automated test suites recorded 230 successful test results.
+Member 2's original automated testing suites recorded 230 successful test results before the combined integration corrections.
+
+Member 4 subsequently extended and repeated relevant Firestore security tests. The individual testing totals overlap and must not be added together as independent test cases.
 
 Detailed testing results and verification limitations are documented in TESTING_SUMMARY.md.
 
