@@ -266,6 +266,21 @@
                     android:textStyle="bold"
                     app:cornerRadius="22dp"
                     app:elevation="2dp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnMyReports"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="2dp"
+                    android:layout_marginTop="8dp"
+                    android:text="My Reports"
+                    android:textAllCaps="false"
+                    android:textColor="@color/water_royal"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="22dp"
+                    app:strokeColor="@color/water_royal"
+                    app:strokeWidth="1.5dp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -381,6 +396,20 @@
                     android:text="Review AI Maintenance Triage"
                     android:textAllCaps="false"
                     android:textColor="@color/text_cloud"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="22dp"
+                    app:elevation="2dp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnViewSubmittedReports"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="2dp"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="@color/mint_card_bg"
+                    android:text="View Submitted Reports"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_inky"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     app:cornerRadius="22dp"

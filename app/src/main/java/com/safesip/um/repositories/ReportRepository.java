@@ -1,5 +1,7 @@
 package com.safesip.um.repositories;
 
+import androidx.annotation.Nullable;
+
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentReference;
@@ -11,6 +13,9 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.MetadataChanges;
 import com.google.firebase.firestore.Source;
 import com.safesip.um.models.StationReport;
+import com.google.firebase.firestore.Blob;
+import com.google.firebase.firestore.WriteBatch;
+import com.safesip.um.utils.ReportPhotoHelper;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -72,6 +77,11 @@ public class ReportRepository {
         void onSuccess();
         void onFailure(String errorMessage);
     }
+    // Photo retrieval callback - Member 4
+    public interface PhotoCallback {
+        void onSuccess(@Nullable byte[] photoBytes);
+        void onFailure(String errorMessage);
+    }
 
     // Validate report input before database submission.
     public static String validateReportInput(
@@ -118,13 +128,35 @@ public class ReportRepository {
         return null;
     }
 
-    // Submit a new station report.
+
+    // Submit a new station report without an attached image.
     public void submitReport(
             String stationId,
             String issueCategory,
             double rating,
             String feedback,
             String photoUrl,
+            SubmitCallback callback
+    ) {
+        submitReport(
+                stationId,
+                issueCategory,
+                rating,
+                feedback,
+                photoUrl,
+                null,
+                callback
+        );
+    }
+
+    // Submit a report with an optional compressed photo.
+    public void submitReport(
+            String stationId,
+            String issueCategory,
+            double rating,
+            String feedback,
+            String photoUrl,
+            byte[] photoBytes,
             SubmitCallback callback
     ) {
         FirebaseUser currentUser = auth.getCurrentUser();
@@ -148,6 +180,28 @@ public class ReportRepository {
             callback.onFailure(validationError);
             return;
         }
+
+        if (photoBytes != null) {
+
+            if (photoBytes.length == 0 ||
+                    photoBytes.length > ReportPhotoHelper.MAX_PHOTO_BYTES) {
+
+                callback.onFailure(
+                        "Invalid photo size. Maximum size is 150 KiB."
+                );
+                return;
+            }
+
+            if (photoUrl != null && !photoUrl.trim().isEmpty()) {
+                callback.onFailure(
+                        "Only one photo attachment is supported."
+                );
+                return;
+            }
+        }
+
+        final byte[] safePhotoBytes =
+                photoBytes == null ? null : photoBytes.clone();
 
         final String userId = currentUser.getUid();
         final String cleanStationId = stationId.trim();
@@ -202,7 +256,38 @@ public class ReportRepository {
                             FieldValue.serverTimestamp()
                     );
 
-                    reportDocument.set(reportData)
+                    // Save the report and optional photo atomically.
+                    WriteBatch batch = db.batch();
+
+                    batch.set(reportDocument, reportData);
+
+                    if (safePhotoBytes != null) {
+
+                        DocumentReference photoDocument =
+                                db.collection("reportPhotos")
+                                        .document(reportDocument.getId());
+
+                        Map<String, Object> photoData =
+                                new HashMap<>();
+
+                        photoData.put("userId", userId);
+
+                        photoData.put(
+                                "imageData",
+                                Blob.fromBytes(safePhotoBytes)
+                        );
+
+                        photoData.put("contentType", "image/jpeg");
+
+                        photoData.put(
+                                "createdAt",
+                                FieldValue.serverTimestamp()
+                        );
+
+                        batch.set(photoDocument, photoData);
+                    }
+
+                    batch.commit()
                             .addOnSuccessListener(unused -> {
 
                                 if (!isCurrentUser(userId)) {
@@ -236,6 +321,7 @@ public class ReportRepository {
                         )
                 );
     }
+
 
     // Retrieve reports belonging to the signed-in user.
     public void getMyReports(ReportsCallback callback) {
@@ -462,6 +548,74 @@ public class ReportRepository {
         );
     }
 
+
+
+    // Retrieve an individual report photo - Member 4
+    public void getReportPhoto(
+            String reportId,
+            PhotoCallback callback
+    ) {
+        FirebaseUser currentUser = auth.getCurrentUser();
+
+        if (currentUser == null) {
+            callback.onFailure("Please sign in first.");
+            return;
+        }
+
+        if (NotificationRepository.validateReportIds(
+                Collections.singletonList(reportId)) != null) {
+            callback.onFailure("Invalid report ID.");
+            return;
+        }
+
+        final String userId = currentUser.getUid();
+
+        db.collection("reportPhotos")
+                .document(reportId)
+                .get(Source.SERVER)
+                .addOnSuccessListener(snapshot -> {
+                    FirebaseUser activeUser = auth.getCurrentUser();
+
+                    if (activeUser == null ||
+                            !userId.equals(activeUser.getUid())) {
+                        callback.onFailure(
+                                "Your session has changed. Please try again."
+                        );
+                        return;
+                    }
+
+                    if (!snapshot.exists()) {
+                        callback.onSuccess(null);
+                        return;
+                    }
+
+                    Blob imageData = snapshot.getBlob("imageData");
+                    String contentType =
+                            snapshot.getString("contentType");
+
+                    if (imageData == null ||
+                            !"image/jpeg".equals(contentType)) {
+                        callback.onFailure("Invalid report photo.");
+                        return;
+                    }
+
+                    byte[] photoBytes = imageData.toBytes();
+
+                    if (photoBytes.length == 0 ||
+                            photoBytes.length >
+                                    ReportPhotoHelper.MAX_PHOTO_BYTES) {
+                        callback.onFailure("Invalid report photo size.");
+                        return;
+                    }
+
+                    callback.onSuccess(photoBytes);
+                })
+                .addOnFailureListener(error -> {
+                    callback.onFailure(
+                            "Unable to retrieve the report photo."
+                    );
+                });
+    }
 
 
     // Convert Firestore documents into report objects.

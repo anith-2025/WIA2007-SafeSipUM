@@ -94,6 +94,13 @@ public class ProfileFragment extends Fragment {
         Button btnStudentQuickReport =
                 view.findViewById(R.id.btnStudentQuickReport);
 
+        // Report history buttons - Member 4
+        MaterialButton btnMyReports =
+                view.findViewById(R.id.btnMyReports);
+
+        MaterialButton btnViewSubmittedReports =
+                view.findViewById(R.id.btnViewSubmittedReports);
+
         btnOpenAdminTriage =
                 view.findViewById(R.id.btnOpenAdminTriage);
 
@@ -133,6 +140,16 @@ public class ProfileFragment extends Fragment {
                             .start())
                     .start());
         }
+
+        // Report history navigation - Member 4
+        addSpringBounce(btnMyReports);
+        addSpringBounce(btnViewSubmittedReports);
+
+        btnMyReports.setOnClickListener(v ->
+                openReportHistory(false));
+
+        btnViewSubmittedReports.setOnClickListener(v ->
+                openReportHistory(true));
 
         if (btnStudentQuickReport != null) {
             addSpringBounce(btnStudentQuickReport);
@@ -426,6 +443,26 @@ public class ProfileFragment extends Fragment {
 
             bounceIn(layoutStudentSections, 0L);
         }
+    }
+
+    // Open the shared report history viewer - Member 4
+    private void openReportHistory(boolean adminMode) {
+
+        if (!isAdded()
+                || getView() == null
+                || profileLoading
+                || getParentFragmentManager().isStateSaved()) {
+            return;
+        }
+
+        getParentFragmentManager()
+                .beginTransaction()
+                .replace(
+                        R.id.fragment_container,
+                        ReportHistoryFragment.newInstance(adminMode)
+                )
+                .addToBackStack(null)
+                .commit();
     }
 
     // Verify the administrator role before opening triage

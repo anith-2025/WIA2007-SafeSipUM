@@ -686,11 +686,78 @@ service cloud.firestore {
           )
         );
 
-      // Preserve active and historical maintenance records.
-      allow delete: if isAdmin() &&
-        !hasReportAssociation(resource.data);
+
+    // Preserve maintenance records and prevent orphaned photos.
+    allow delete: if isAdmin() &&
+    !hasReportAssociation(resource.data) &&
+    !existsAfter(
+        /databases/$(database)/documents/reportPhotos/$(reportId)
+    );
+
 
     }
+
+// --------------------------------------------------
+// REPORT PHOTO ATTACHMENTS - MEMBER 4
+// --------------------------------------------------
+
+match /reportPhotos/{reportId} {
+
+  // Only the report owner or an administrator may
+  // retrieve an individual report photo.
+  allow get: if isAdmin() ||
+    (
+      isSignedIn() &&
+      get(reportPath(reportId)).data.userId ==
+        request.auth.uid
+    );
+
+  // Prevent bulk downloading of photo collections.
+  allow list: if false;
+
+  // A photo must be created atomically with a new report.
+  allow create: if isSignedIn() &&
+    validDocumentId(reportId) &&
+    request.resource.data.keys().hasAll([
+      "userId",
+      "imageData",
+      "contentType",
+      "createdAt"
+    ]) &&
+    request.resource.data.keys().hasOnly([
+      "userId",
+      "imageData",
+      "contentType",
+      "createdAt"
+    ]) &&
+    request.resource.data.userId == request.auth.uid &&
+    request.resource.data.imageData is bytes &&
+    request.resource.data.imageData.size() > 0 &&
+    request.resource.data.imageData.size() <= 153600 &&
+    request.resource.data.contentType == "image/jpeg" &&
+    request.resource.data.createdAt == request.time &&
+    !exists(reportPath(reportId)) &&
+    existsAfter(reportPath(reportId)) &&
+    getAfter(reportPath(reportId)).data.userId ==
+      request.auth.uid &&
+    getAfter(reportPath(reportId)).data.photoUrl == "" &&
+    getAfter(reportPath(reportId)).data.status == "Pending" &&
+    getAfter(reportPath(reportId)).data.createdAt ==
+      request.time;
+
+  // Submitted photo evidence cannot be modified.
+  allow update: if false;
+
+  // Administrators may delete a photo only together
+  // with its unassociated parent report.
+  allow delete: if isAdmin() &&
+    exists(reportPath(reportId)) &&
+    !hasReportAssociation(
+      get(reportPath(reportId)).data
+    ) &&
+    !existsAfter(reportPath(reportId));
+}
+
 
     // --------------------------------------------------
     // MAINTENANCE NOTIFICATIONS
