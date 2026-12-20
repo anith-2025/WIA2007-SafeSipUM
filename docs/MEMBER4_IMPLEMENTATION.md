@@ -108,7 +108,15 @@ The implementation provides:
 
 - Temporary camera file cleanup during normal processing.
 
-- Account verification when asynchronous photo processing completes.
+- UID ownership captured when launching the camera or gallery.
+
+- Ownership verification when receiving and processing a selected image.
+
+- Ownership verification before displaying or submitting an attached photo.
+
+- Pending photo ownership restoration during fragment recreation.
+
+- Attachment ownership cleanup when a photo is removed or successfully submitted.
 
 Photo processing does not run on the main UI thread.
 
@@ -441,6 +449,10 @@ The application does not rely solely on hidden interface controls
 
 to enforce administrator authorization.
 
+During the combined integration review, photo attachment ownership checks were extended across the camera, gallery, compression, preview and submission lifecycle.
+
+Android application backups were disabled, with explicit cloud backup and device transfer exclusions configured to reduce unnecessary exposure of locally stored application data.
+
 ## 8. Reliability and Lifecycle Handling
 
 The implementation includes:
@@ -573,11 +585,9 @@ maintenance workflow.
 
 &#x20; a station that was initially unavailable.
 
-- Photo processing checks the authenticated UID when compression
+- Photo attachment ownership is checked throughout the attachment lifecycle. Exhaustive account-switching and activity recreation scenarios have not been tested, and separate authentication sessions belonging to the same UID are not distinguished.
 
-&#x20; completes, but exhaustive account-switching and activity
-
-&#x20; recreation scenarios have not been tested.
+&#x20; - Photo attachment ownership is checked throughout the attachment lifecycle. Exhaustive account-switching and activity recreation scenarios have not been tested, and separate authentication sessions belonging to the same UID are not distinguished.
 
 - Security rules enforce photo size and declared content type but
 
@@ -639,18 +649,26 @@ AI assistance did not replace the need for developer verification.
 
 ## 14. Implementation Status
 
-All planned Member 4 functional implementation stages have been
+All planned Member 4 functional implementation stages have been completed.
 
-completed.
+The original implementation passed compilation, automated Firestore security testing and manual runtime verification.
 
-The implementation has passed compilation, automated Firestore
+The combined integration review subsequently introduced additional photo attachment ownership safeguards and Android backup security configuration.
 
-security testing and manual runtime verification.
+Following the combined integration corrections, the application compiled successfully and all 98 Android unit tests passed.
 
-Detailed testing results are documented separately in
+Targeted photo attachment runtime verification completed successfully:
 
-MEMBER4_TESTING_SUMMARY.md.
+- Gallery attachment verification: 5/5 checks passed.
+- Camera attachment verification: 5/5 checks passed.
+- Normal account separation verification: 5/5 checks passed.
 
-Outstanding cross-member integration issues are reserved for the
+No additional reports were submitted during the final verification.
 
-combined project review before final GitHub integration.
+The checks confirmed normal photo selection, compression, preview, removal, camera cancellation and attachment separation following sign-out and account switching.
+
+Exhaustive account changes during outstanding picker callbacks or background compression, process recreation and Android backup behaviour were not independently runtime-tested.
+
+Detailed testing results are documented separately in MEMBER4_TESTING_SUMMARY.md.
+
+Outstanding AI maintenance integration and other cross-member issues remain outside the completed Member 4 implementation scope.

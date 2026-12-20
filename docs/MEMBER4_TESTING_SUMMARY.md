@@ -159,12 +159,16 @@ Result: 36 out of 36 tests passed.
 All 146 current-rules test cases passed.
 
 This total counts each current-rules test case once and excludes
-
 archived baseline and historical compatibility tests.
 
 The report photo tests are included in the regression results
-
 and are not added again when calculating the total.
+
+The 126 existing smoke, enhanced baseline and coordinated maintenance test cases overlap with Member 2's original backend testing results.
+
+The 20 report photo security test cases extend the existing Firestore security coverage.
+
+Member 2's 230 successful test results and Member 4's 146 current-rules test results must not be added together as independent test cases.
 
 ## 5. Firestore Security Rules Deployment
 
@@ -638,9 +642,9 @@ The existing LF-to-CRLF line-ending warning was observed.
 
 ## 13. Final Runtime Verification
 
-The final application version was installed and manually verified
+Following the targeted Member 4 source-code corrections, the application compiled successfully and manual runtime checks were completed using emulator observations, screenshots and developer confirmations.
 
-after the targeted source-code corrections.
+A separate final APK installation command result was not retained as verification evidence.
 
 ### 13.1 Student Verification
 
@@ -820,3 +824,44 @@ developer confirmations.
 AI-generated suggestions were not treated as proof of successful
 
 execution without supporting verification.
+
+## 18. Combined Integration Review
+
+Following the original Member 4 verification, the combined Member 2 and Member 4 review introduced further reliability and security improvements.
+
+| Correction | Implementation status | Verification status |
+|---|---|---|
+| Photo picker account ownership | Implemented | Source review and normal picker runtime checks passed |
+| Selected attachment ownership | Implemented | Normal account separation checks passed |
+| Photo submission ownership validation | Implemented | Source review and compilation passed |
+| Android application backup restrictions | Implemented | Configuration review and compilation passed |
+
+No additional Firestore security rules modifications were required.
+
+The previous automated security and manual runtime results remain valid as historical verification evidence.
+
+### Final Consolidated Verification
+
+| Verification | Result |
+|---|---|
+| Application compilation | Passed |
+| Android unit tests | 98/98 passed |
+| Gallery attachment checks | 5/5 passed |
+| Camera attachment checks | 5/5 passed |
+| Account separation checks | 5/5 passed |
+| Additional production reports submitted | None |
+
+All 15 targeted photo attachment runtime checks passed based on developer confirmations.
+
+Across Member 2 and Member 4 verification stages, the combined automated and production verification coverage consists of 250 distinct test cases:
+
+- 98 Android unit tests.
+- 126 existing Firestore security tests.
+- 20 additional report photo security tests.
+- 6 production maintenance tests.
+
+All recorded test cases passed in their respective verification stages. Only the Android unit tests were rerun during the final combined verification.
+
+The final photo attachment checks did not repeat production report submission or photo retrieval testing.
+
+Exhaustive account-switching, process recreation and Android backup behaviour testing remain outside the completed verification scope.

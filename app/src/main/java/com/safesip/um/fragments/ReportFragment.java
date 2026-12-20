@@ -51,30 +51,61 @@ public class ReportFragment extends Fragment {
     private TextView tvPhotoStatus;
     private MaterialButton btnRemovePhoto;
     private byte[] selectedPhoto;
+    private String selectedPhotoOwnerUid;
+    private String pendingPhotoOwnerUid;
     private File cameraFile;
     private boolean processingPhoto;
 
     private final ActivityResultLauncher<String> galleryLauncher =
-            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
-                if (uri != null) processPhoto(uri, null);
-            });
+            registerForActivityResult(
+                    new ActivityResultContracts.GetContent(), uri -> {
+
+                        String ownerUid = pendingPhotoOwnerUid;
+                        pendingPhotoOwnerUid = null;
+
+                        if (uri != null) {
+                            processPhoto(uri, null, ownerUid);
+                        }
+                    });
 
     private final ActivityResultLauncher<Uri> cameraLauncher =
-            registerForActivityResult(new ActivityResultContracts.TakePicture(), success -> {
-                File file = cameraFile;
-                cameraFile = null;
-                if (file == null) return;
-                if (success && isAdded()) {
-                    processPhoto(ReportPhotoHelper.getCameraUri(requireContext(), file), file);
-                } else {
-                    file.delete();
-                }
-            });
+            registerForActivityResult(
+                    new ActivityResultContracts.TakePicture(), success -> {
+
+                        File file = cameraFile;
+                        String ownerUid = pendingPhotoOwnerUid;
+
+                        cameraFile = null;
+                        pendingPhotoOwnerUid = null;
+
+                        if (file == null) return;
+
+                        if (success && isAdded()
+                                && isPhotoOwnerCurrent(ownerUid)) {
+
+                            try {
+                                processPhoto(
+                                        ReportPhotoHelper.getCameraUri(
+                                                requireContext(), file),
+                                        file,
+                                        ownerUid
+                                );
+                            } catch (Exception error) {
+                                file.delete();
+                                showMessage("Unable to open captured photo.");
+                            }
+
+                        } else {
+                            file.delete();
+                        }
+                    });
 
     @Override
     public void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
         if (state != null) {
+            pendingPhotoOwnerUid =
+                    state.getString("pendingPhotoOwnerUid");
             String name = state.getString("cameraFileName");
             if (name != null && name.matches("station_[a-zA-Z0-9_-]+\\.jpg")) {
                 cameraFile = new File(new File(requireContext().getCacheDir(), "report_photos"), name);
@@ -206,7 +237,7 @@ public class ReportFragment extends Fragment {
         addSpringBounce(btnMediaCapture);
         btnMediaCapture.setOnClickListener(v -> choosePhoto());
         btnRemovePhoto.setOnClickListener(v -> {
-            selectedPhoto = null;
+            clearSelectedPhoto();
             renderPhoto();
         });
         renderPhoto();
@@ -227,6 +258,7 @@ public class ReportFragment extends Fragment {
     @Override
     public void onStart() {
         super.onStart();
+        renderPhoto();
         startStationListener();
     }
 
@@ -432,32 +464,96 @@ public class ReportFragment extends Fragment {
         return stations.get(position).getId();
     }
 
-    private void choosePhoto() {
-        if (processingPhoto || isSubmitting) return;
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Attach station photo")
-                .setItems(new String[]{"Take photo", "Choose from gallery"}, (dialog, which) -> {
-                    try {
-                        if (which == 0) {
-                            cameraFile = ReportPhotoHelper.createCameraFile(requireContext());
-                            cameraLauncher.launch(ReportPhotoHelper.getCameraUri(requireContext(), cameraFile));
-                        } else {
-                            galleryLauncher.launch("image/*");
-                        }
-                    } catch (Exception error) {
-                        if (cameraFile != null) cameraFile.delete();
-                        cameraFile = null;
-                        showMessage("Unable to open camera or gallery.");
-                    }
-                }).setNegativeButton("Cancel", null).show();
-    }
-
-    private void processPhoto(Uri uri, File temporaryFile) {
+    // Check whether the attachment belongs to the current account.
+    private boolean isPhotoOwnerCurrent(String ownerUid) {
 
         FirebaseUser user =
                 FirebaseAuth.getInstance().getCurrentUser();
 
-        if (!isAdded() || processingPhoto || user == null) {
+        return user != null
+                && ownerUid != null
+                && ownerUid.equals(user.getUid());
+    }
+
+    // Clear both the attachment and its ownership information.
+    private void clearSelectedPhoto() {
+        selectedPhoto = null;
+        selectedPhotoOwnerUid = null;
+    }
+
+    private void choosePhoto() {
+
+        if (processingPhoto || isSubmitting
+                || pendingPhotoOwnerUid != null) {
+            return;
+        }
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user == null) {
+            showMessage("Please sign in before attaching a photo.");
+            return;
+        }
+
+        final String ownerUid = user.getUid();
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Attach station photo")
+                .setItems(
+                        new String[]{"Take photo", "Choose from gallery"},
+                        (dialog, which) -> {
+
+                            if (!isPhotoOwnerCurrent(ownerUid)) {
+                                clearSelectedPhoto();
+                                renderPhoto();
+                                showMessage("Your account has changed.");
+                                return;
+                            }
+
+                            pendingPhotoOwnerUid = ownerUid;
+
+                            try {
+                                if (which == 0) {
+
+                                    cameraFile =
+                                            ReportPhotoHelper.createCameraFile(
+                                                    requireContext());
+
+                                    cameraLauncher.launch(
+                                            ReportPhotoHelper.getCameraUri(
+                                                    requireContext(),
+                                                    cameraFile));
+
+                                } else {
+                                    galleryLauncher.launch("image/*");
+                                }
+
+                            } catch (Exception error) {
+
+                                if (cameraFile != null) {
+                                    cameraFile.delete();
+                                }
+
+                                cameraFile = null;
+                                pendingPhotoOwnerUid = null;
+
+                                showMessage(
+                                        "Unable to open camera or gallery.");
+                            }
+                        })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void processPhoto(
+            Uri uri,
+            File temporaryFile,
+            String ownerUid) {
+
+        if (!isAdded()
+                || processingPhoto
+                || !isPhotoOwnerCurrent(ownerUid)) {
 
             if (temporaryFile != null) {
                 temporaryFile.delete();
@@ -465,8 +561,6 @@ public class ReportFragment extends Fragment {
 
             return;
         }
-
-        final String userId = user.getUid();
 
         Context context =
                 requireContext().getApplicationContext();
@@ -505,17 +599,13 @@ public class ReportFragment extends Fragment {
 
                 processingPhoto = false;
 
-                FirebaseUser currentUser =
-                        FirebaseAuth.getInstance().getCurrentUser();
-
                 if (!isAdded()) {
                     return;
                 }
 
-                if (currentUser == null
-                        || !userId.equals(currentUser.getUid())) {
+                if (!isPhotoOwnerCurrent(ownerUid)) {
 
-                    selectedPhoto = null;
+                    clearSelectedPhoto();
 
                     renderPhoto();
                     updateFormControls();
@@ -525,6 +615,7 @@ public class ReportFragment extends Fragment {
 
                 if (photo != null) {
                     selectedPhoto = photo;
+                    selectedPhotoOwnerUid = ownerUid;
                 }
 
                 renderPhoto();
@@ -540,7 +631,16 @@ public class ReportFragment extends Fragment {
         }, "SafeSipPhotoProcessor").start();
     }
 
+
+
     private void renderPhoto() {
+
+        if (selectedPhoto != null
+                && !isPhotoOwnerCurrent(selectedPhotoOwnerUid)) {
+
+            clearSelectedPhoto();
+        }
+
         if (layoutPhotoPreview == null) return;
         layoutPhotoPreview.setVisibility(selectedPhoto == null ? View.GONE : View.VISIBLE);
         if (selectedPhoto == null) {
@@ -554,7 +654,22 @@ public class ReportFragment extends Fragment {
 
     private void submitReport() {
 
-        if (isSubmitting || processingPhoto) {
+        if (isSubmitting || processingPhoto
+                || pendingPhotoOwnerUid != null) {
+            return;
+        }
+
+        if (selectedPhoto != null
+                && !isPhotoOwnerCurrent(selectedPhotoOwnerUid)) {
+
+            clearSelectedPhoto();
+            renderPhoto();
+            updateFormControls();
+
+            showMessage(
+                    "Your account has changed. "
+                            + "Please attach the photo again.");
+
             return;
         }
 
@@ -603,7 +718,7 @@ public class ReportFragment extends Fragment {
                         isSubmitting = false;
 
                         if (selectedPhoto == photoToSubmit) {
-                            selectedPhoto = null;
+                            clearSelectedPhoto();
                         }
 
                         if (!isViewActive(generation)) {
@@ -852,6 +967,11 @@ public class ReportFragment extends Fragment {
 
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
+
+        outState.putString(
+                "pendingPhotoOwnerUid",
+                pendingPhotoOwnerUid
+        );
 
         super.onSaveInstanceState(outState);
         if (cameraFile != null) outState.putString("cameraFileName", cameraFile.getName());
