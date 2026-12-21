@@ -180,11 +180,12 @@
                     android:paddingVertical="14dp">
 
                     <TextView
+                        android:id="@+id/tvRefillsCount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="--"
+                        android:text="Unavailable"
                         android:textColor="@color/text_inky"
-                        android:textSize="20sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <TextView

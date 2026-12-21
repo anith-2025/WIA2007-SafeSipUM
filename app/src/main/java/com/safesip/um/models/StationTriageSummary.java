@@ -13,4 +13,5 @@ public class StationTriageSummary {
     public int reviewCount;
     public float averageRating;
     public boolean isResolved = false;  // Toggled by staff on the dashboard
+    public List<String> reportIds;      // Real Firestore report IDs (max 3 for maintenance)
 }
