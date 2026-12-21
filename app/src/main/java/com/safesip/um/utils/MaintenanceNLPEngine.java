@@ -1,11 +1,11 @@
 package com.safesip.um.utils;
-import com.safesip.um.models.Review;
+
+import com.safesip.um.models.StationReport;
 import com.safesip.um.models.StationTriageSummary;
 import java.util.*;
 
 public class MaintenanceNLPEngine {
 
-    // Exact 4 categories from your Google Form
     public static final String CAT_CONTAMINATED = "Bad taste / contaminated water / broken filter";
     public static final String CAT_OUT_OF_ORDER = "Completely out of order";
     public static final String CAT_LEAKING      = "Leaking (water wastage / slip hazard)";
@@ -31,75 +31,94 @@ public class MaintenanceNLPEngine {
         ));
     }
 
-    public static List<StationTriageSummary> analyzeAndPrioritize(List<Review> reviews) {
-        // Group reviews by stationId
-        Map<String, List<Review>> byStation = new LinkedHashMap<>();
-        for (Review r : reviews) {
-            byStation.computeIfAbsent(r.stationId, k -> new ArrayList<>()).add(r);
+    public static List<StationTriageSummary> analyzeAndPrioritize(
+            List<StationReport> reports,
+            Map<String, String> stationNames
+    ) {
+        Map<String, List<StationReport>> byStation = new LinkedHashMap<>();
+        for (StationReport r : reports) {
+            if (r.getStationId() != null) {
+                byStation.computeIfAbsent(r.getStationId(), k -> new ArrayList<>()).add(r);
+            }
         }
 
         List<StationTriageSummary> results = new ArrayList<>();
 
-        for (Map.Entry<String, List<Review>> entry : byStation.entrySet()) {
-            List<Review> stationReviews = entry.getValue();
+        for (Map.Entry<String, List<StationReport>> entry : byStation.entrySet()) {
+            String stationId = entry.getKey();
+            List<StationReport> stationReports = entry.getValue();
+
             StationTriageSummary summary = new StationTriageSummary();
-            summary.stationId = entry.getKey();
-            summary.location = stationReviews.get(0).location;
-            summary.reviewCount = stationReviews.size();
+            summary.stationId = stationId;
+            summary.location = stationNames != null && stationNames.containsKey(stationId)
+                    ? stationNames.get(stationId)
+                    : "Water Station " + stationId;
+            summary.reviewCount = stationReports.size();
+            summary.reportIds = new ArrayList<>();
 
             Map<String, Integer> categoryCounts = new LinkedHashMap<>();
             Map<String, Integer> keywordCounts = new HashMap<>();
             float ratingSum = 0f;
             int score = 0;
 
-            for (Review r : stationReviews) {
-                ratingSum += r.rating;
-                String text = r.reviewText == null ? "" : r.reviewText.toLowerCase(Locale.ROOT);
+            for (StationReport r : stationReports) {
+                if (r.getId() != null) {
+                    summary.reportIds.add(r.getId());
+                }
+                ratingSum += (float) r.getRating();
 
-                // 1. Categorize & count recurring keywords
+                // 1. Consider actual issue categories from report
+                String issueCat = r.getIssueCategory();
+                if (issueCat != null) {
+                    categoryCounts.merge(issueCat, 1, Integer::sum);
+                    score += getIssueCategoryWeight(issueCat);
+                }
+
+                // 2. Consider rating (lower rating = higher priority)
+                if (r.getRating() <= 2.0f) {
+                    score += 4;
+                } else if (r.getRating() <= 3.0f) {
+                    score += 2;
+                }
+
+                // 3. Text feedback keyword analysis
+                String text = r.getFeedback() == null ? "" : r.getFeedback().toLowerCase(Locale.ROOT);
                 for (Map.Entry<String, List<String>> catEntry : CATEGORY_KEYWORDS.entrySet()) {
                     String category = catEntry.getKey();
                     for (String kw : catEntry.getValue()) {
                         if (text.contains(kw)) {
                             categoryCounts.merge(category, 1, Integer::sum);
                             keywordCounts.merge(kw, 1, Integer::sum);
-                            score += getCategoryWeight(category);
-                            break; // Count each category once per review
+                            score += 1;
+                            break;
                         }
                     }
                 }
-
-                // 2. Factor in rating & user-selected priority (1 = Highest, 4 = Lowest)
-                if (r.rating <= 2.0f) score += 2;
-                if (r.userPriority > 0) score += (5 - r.userPriority) * 2;
             }
 
-            summary.averageRating = ratingSum / stationReviews.size();
+            summary.averageRating = ratingSum / stationReports.size();
             summary.priorityScore = score;
             summary.severityTag = score >= 12 ? "HIGH" : (score >= 6 ? "MEDIUM" : "LOW");
 
-            // Top categories & recurring keywords
             summary.categories = new ArrayList<>(categoryCounts.keySet());
             summary.topKeywords = getTopKeywords(keywordCounts, 3);
-
-            // 3. Build natural-language AI summary
             summary.aiSummary = buildSummaryText(summary, categoryCounts);
+
             results.add(summary);
         }
 
-        // Sort highest priority first
         results.sort((a, b) -> Integer.compare(b.priorityScore, a.priorityScore));
         return results;
     }
 
-    private static int getCategoryWeight(String category) {
-        // Adjust these weights to match your Google Form survey ranking results
-        switch (category) {
-            case CAT_CONTAMINATED: return 5;
-            case CAT_OUT_OF_ORDER: return 4;
-            case CAT_LEAKING:      return 3;
-            case CAT_LOW_PRESSURE: return 2;
-            default:               return 1;
+    private static int getIssueCategoryWeight(String issueCategory) {
+        if (issueCategory == null) return 2;
+        switch (issueCategory) {
+            case "Broken Cooler": return 5;
+            case "Dirty Filter": return 5;
+            case "Leaking Tap": return 4;
+            case "Low Pressure": return 3;
+            default: return 3;
         }
     }
 
@@ -116,7 +135,7 @@ public class MaintenanceNLPEngine {
     private static String buildSummaryText(StationTriageSummary s, Map<String, Integer> catCounts) {
         if (catCounts.isEmpty()) {
             return String.format(Locale.ROOT,
-                    "%d reviews (avg %.1f★). No critical maintenance keywords detected.",
+                    "%d reports (avg %.1f★). No critical maintenance keywords detected.",
                     s.reviewCount, s.averageRating);
         }
         String primaryIssue = catCounts.entrySet().stream()
