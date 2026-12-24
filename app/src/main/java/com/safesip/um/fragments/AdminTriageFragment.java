@@ -1,5 +1,6 @@
 package com.safesip.um.fragments;
 
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -7,19 +8,23 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Source;
 import com.safesip.um.R;
-import com.safesip.um.models.StationReport;
+import com.safesip.um.models.Review;
 import com.safesip.um.models.StationTriageSummary;
 import com.safesip.um.repositories.MaintenanceRepository;
 import com.safesip.um.repositories.ReportRepository;
 import com.safesip.um.utils.MaintenanceNLPEngine;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -28,9 +33,10 @@ import java.util.Map;
 public class AdminTriageFragment extends Fragment {
 
     private TextView tvQueueCount;
-    private RecyclerView rvTriageQueue;
+    private Button btnRefresh;
     private TriageAdapter adapter;
     private final List<StationTriageSummary> activeQueue = new ArrayList<>();
+
     private FirebaseFirestore db;
     private MaintenanceRepository maintenanceRepository;
 
@@ -45,163 +51,212 @@ public class AdminTriageFragment extends Fragment {
         maintenanceRepository = new MaintenanceRepository();
 
         tvQueueCount = view.findViewById(R.id.tvQueueCount);
-        rvTriageQueue = view.findViewById(R.id.rvTriageQueue);
-        Button btnRefresh = view.findViewById(R.id.btnRefreshTriage);
+        RecyclerView rvTriageQueue = view.findViewById(R.id.rvTriageQueue);
+        btnRefresh = view.findViewById(R.id.btnRefreshTriage);
 
         rvTriageQueue.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new TriageAdapter(activeQueue, (summary, position) -> resolveStationMaintenance(summary, position));
+        adapter = new TriageAdapter(activeQueue, this::handleTriageAction);
         rvTriageQueue.setAdapter(adapter);
 
-        btnRefresh.setOnClickListener(v -> loadPendingReportsAndTriage());
+        btnRefresh.setOnClickListener(v -> loadTriageFromFirestore());
 
-        loadPendingReportsAndTriage();
+        loadTriageFromFirestore();
         return view;
     }
 
-    private void loadPendingReportsAndTriage() {
-        if (!isAdded()) return;
-        tvQueueCount.setText("Loading triage queue...");
+    private void loadTriageFromFirestore() {
+        btnRefresh.setEnabled(false);
+        tvQueueCount.setText("Loading live reports...");
 
-        db.collection("stations").get().addOnSuccessListener(stationsSnapshot -> {
-            Map<String, String> stationNames = new HashMap<>();
-            for (DocumentSnapshot doc : stationsSnapshot.getDocuments()) {
-                String name = doc.getString("name");
-                String cat = doc.getString("category");
-                if (name != null) {
-                    stationNames.put(doc.getId(), name + (cat != null ? " (" + cat + ")" : ""));
-                }
-            }
+        // Step 1: Load stations to get readable names and activeMaintenanceNotificationId
+        db.collection("stations")
+                .get(Source.SERVER)
+                .addOnSuccessListener(stationSnapshot -> {
+                    Map<String, String> stationNames = new HashMap<>();
+                    Map<String, String> activeNotifications = new HashMap<>();
 
-            db.collection("reports")
-                    .whereEqualTo("status", ReportRepository.STATUS_PENDING)
-                    .get()
-                    .addOnSuccessListener(reportsSnapshot -> {
-                        if (!isAdded()) return;
-                        List<StationReport> reports = new ArrayList<>();
-                        for (DocumentSnapshot doc : reportsSnapshot.getDocuments()) {
-                            StationReport report = parseReport(doc);
-                            if (report != null) {
-                                reports.add(report);
-                            }
+                    for (DocumentSnapshot doc : stationSnapshot.getDocuments()) {
+                        String id = doc.getId();
+                        String name = doc.getString("name");
+                        if (name == null || name.trim().isEmpty()) {
+                            name = doc.getString("location");
                         }
+                        stationNames.put(id, (name == null || name.trim().isEmpty()) ? id : name);
 
-                        activeQueue.clear();
-                        for (StationTriageSummary s : MaintenanceNLPEngine.analyzeAndPrioritize(reports, stationNames)) {
-                            if (!s.isResolved) {
-                                activeQueue.add(s);
-                            }
+                        String activeNotifId = doc.getString("activeMaintenanceNotificationId");
+                        if (activeNotifId != null && !activeNotifId.trim().isEmpty()) {
+                            activeNotifications.put(id, activeNotifId);
                         }
-                        adapter.notifyDataSetChanged();
-                        updateQueueCount();
-                    })
-                    .addOnFailureListener(e -> {
-                        if (!isAdded()) return;
-                        Toast.makeText(requireContext(), "Failed to load reports: " + (e.getMessage() != null ? e.getMessage() : "Unknown error"), Toast.LENGTH_SHORT).show();
-                        tvQueueCount.setText("Error loading queue");
-                    });
-        }).addOnFailureListener(e -> {
-            if (!isAdded()) return;
-            Toast.makeText(requireContext(), "Failed to load stations: " + (e.getMessage() != null ? e.getMessage() : "Unknown error"), Toast.LENGTH_SHORT).show();
-        });
+                    }
+
+                    // Step 2: Load actual reports from Firestore keeping real document IDs
+                    db.collection("reports")
+                            .get(Source.SERVER)
+                            .addOnSuccessListener(reportSnapshot -> {
+                                if (!isAdded()) return;
+
+                                List<Review> reviews = new ArrayList<>();
+                                for (DocumentSnapshot doc : reportSnapshot.getDocuments()) {
+                                    String stationId = doc.getString("stationId");
+                                    String status = doc.getString("status");
+                                    Double rating = doc.getDouble("rating");
+                                    if (stationId == null || status == null || rating == null) {
+                                        continue;
+                                    }
+
+                                    String location = stationNames.getOrDefault(stationId, stationId);
+                                    String issueCategory = doc.getString("issueCategory");
+                                    String feedback = doc.getString("feedback");
+                                    String linkedNotifId = doc.getString("maintenanceNotificationId");
+
+                                    reviews.add(new Review(
+                                            doc.getId(),
+                                            stationId,
+                                            location,
+                                            issueCategory == null ? "" : issueCategory,
+                                            feedback == null ? "" : feedback,
+                                            rating,
+                                            status,
+                                            linkedNotifId
+                                    ));
+                                }
+
+                                activeQueue.clear();
+                                activeQueue.addAll(
+                                        MaintenanceNLPEngine.analyzeAndPrioritize(
+                                                reviews, activeNotifications
+                                        )
+                                );
+                                adapter.notifyDataSetChanged();
+                                updateQueueCount();
+                                btnRefresh.setEnabled(true);
+                            })
+                            .addOnFailureListener(error -> {
+                                if (!isAdded()) return;
+                                btnRefresh.setEnabled(true);
+                                tvQueueCount.setText("Failed to load reports");
+                                showToast(error.getMessage() != null
+                                        ? error.getMessage()
+                                        : "Unable to load reports.");
+                            });
+                })
+                .addOnFailureListener(error -> {
+                    if (!isAdded()) return;
+                    btnRefresh.setEnabled(true);
+                    tvQueueCount.setText("Failed to load stations");
+                    showToast(error.getMessage() != null
+                            ? error.getMessage()
+                            : "Unable to load stations.");
+                });
     }
 
-    private StationReport parseReport(DocumentSnapshot doc) {
-        try {
-            String userId = doc.getString("userId");
-            String stationId = doc.getString("stationId");
-            String issueCategory = doc.getString("issueCategory");
-            Double rating = doc.getDouble("rating");
-            String feedback = doc.getString("feedback");
-            String photoUrl = doc.getString("photoUrl");
-            String status = doc.getString("status");
-
-            if (stationId == null || rating == null) return null;
-
-            return new StationReport(
-                    doc.getId(),
-                    userId != null ? userId : "",
-                    stationId,
-                    issueCategory != null ? issueCategory : "General Issue",
-                    rating,
-                    feedback != null ? feedback : "",
-                    photoUrl != null ? photoUrl : "",
-                    status != null ? status : ReportRepository.STATUS_PENDING,
-                    doc.getTimestamp("createdAt")
-            );
-        } catch (Exception ex) {
-            return null;
+    private void handleTriageAction(StationTriageSummary summary) {
+        if (summary.isInProgress()) {
+            showCompleteMaintenanceDialog(summary);
+        } else {
+            showStartMaintenanceDialog(summary);
         }
     }
 
-    private void resolveStationMaintenance(StationTriageSummary summary, int position) {
-        if (summary.stationId == null || summary.reportIds == null || summary.reportIds.isEmpty()) {
-            Toast.makeText(requireContext(), "No associated reports found for resolution.", Toast.LENGTH_SHORT).show();
+    private void showStartMaintenanceDialog(StationTriageSummary summary) {
+        if (summary.selectedReportIds.isEmpty()) {
+            showToast("No unlinked pending reports available for this station.");
             return;
         }
 
-        List<String> reportIdsToUse = new ArrayList<>(summary.reportIds);
-        if (reportIdsToUse.size() > MaintenanceRepository.MAX_REPORTS_PER_OPERATION) {
-            reportIdsToUse = reportIdsToUse.subList(0, MaintenanceRepository.MAX_REPORTS_PER_OPERATION);
-        }
-
-        String title = "Maintenance Resolution: " + summary.location;
-        String message = summary.aiSummary != null ? summary.aiSummary : "Resolved via AI Admin Triage.";
-
-        Toast.makeText(requireContext(), "Initiating maintenance for " + summary.stationId + "...", Toast.LENGTH_SHORT).show();
-
-        maintenanceRepository.startMaintenance(
-                summary.stationId,
-                reportIdsToUse,
-                title,
-                message,
+        final String[] statuses = {
                 MaintenanceRepository.STATION_OUT_OF_ORDER,
-                new MaintenanceRepository.StartCallback() {
-                    @Override
-                    public void onSuccess(String notificationId) {
-                        if (!isAdded()) return;
-                        maintenanceRepository.completeMaintenance(
-                                notificationId,
-                                MaintenanceRepository.STATION_WORKING,
-                                new MaintenanceRepository.CompleteCallback() {
-                                    @Override
-                                    public void onSuccess() {
-                                        if (!isAdded()) return;
-                                        summary.isResolved = true;
-                                        if (position >= 0 && position < activeQueue.size()) {
-                                            activeQueue.remove(position);
-                                            adapter.notifyItemRemoved(position);
-                                        } else {
-                                            activeQueue.remove(summary);
-                                            adapter.notifyDataSetChanged();
-                                        }
-                                        updateQueueCount();
-                                        Toast.makeText(requireContext(),
-                                                summary.stationId + " marked as resolved successfully.", Toast.LENGTH_SHORT).show();
-                                    }
+                MaintenanceRepository.STATION_LOW_PRESSURE
+        };
+        int checkedItem = MaintenanceRepository.STATION_LOW_PRESSURE.equals(summary.recommendedStationStatus)
+                ? 1 : 0;
+        final int[] selectedIndex = {checkedItem};
 
-                                    @Override
-                                    public void onFailure(String errorMessage) {
-                                        if (!isAdded()) return;
-                                        Toast.makeText(requireContext(),
-                                                "Failed to complete maintenance: " + errorMessage, Toast.LENGTH_LONG).show();
-                                    }
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Start Maintenance: " + summary.location)
+                .setSingleChoiceItems(statuses, checkedItem, (d, which) -> selectedIndex[0] = which)
+                .setPositiveButton("Start (" + summary.selectedReportIds.size() + " report(s))", (d, w) -> {
+                    String title = "Maintenance: " + summary.location;
+                    String message = summary.aiSummary;
+                    String stationStatus = statuses[selectedIndex[0]];
+
+                    // Enforce MAX_REPORTS_PER_OPERATION (3) safeguard
+                    List<String> idsToLink = new ArrayList<>(
+                            summary.selectedReportIds.subList(
+                                    0,
+                                    Math.min(MaintenanceRepository.MAX_REPORTS_PER_OPERATION,
+                                            summary.selectedReportIds.size())
+                            )
+                    );
+
+                    maintenanceRepository.startMaintenance(
+                            summary.stationId,
+                            idsToLink,
+                            title,
+                            message,
+                            stationStatus,
+                            new MaintenanceRepository.StartCallback() {
+                                @Override
+                                public void onSuccess(String notificationId) {
+                                    if (!isAdded()) return;
+                                    showToast("Maintenance started for " + summary.location);
+                                    loadTriageFromFirestore();
                                 }
-                        );
-                    }
 
-                    @Override
-                    public void onFailure(String errorMessage) {
-                        if (!isAdded()) return;
-                        Toast.makeText(requireContext(),
-                                "Failed to start maintenance: " + errorMessage, Toast.LENGTH_LONG).show();
-                    }
-                }
-        );
+                                @Override
+                                public void onFailure(String errorMessage) {
+                                    if (!isAdded()) return;
+                                    showToast(errorMessage);
+                                }
+                            }
+                    );
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showCompleteMaintenanceDialog(StationTriageSummary summary) {
+        final String[] statuses = {
+                MaintenanceRepository.STATION_WORKING,
+                MaintenanceRepository.STATION_LOW_PRESSURE,
+                MaintenanceRepository.STATION_OUT_OF_ORDER
+        };
+        final int[] selectedIndex = {0};
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Complete Maintenance: " + summary.location)
+                .setSingleChoiceItems(statuses, 0, (d, which) -> selectedIndex[0] = which)
+                .setPositiveButton("Mark Resolved", (d, w) -> {
+                    String finalStatus = statuses[selectedIndex[0]];
+
+                    maintenanceRepository.completeMaintenance(
+                            summary.activeNotificationId,
+                            finalStatus,
+                            new MaintenanceRepository.CompleteCallback() {
+                                @Override
+                                public void onSuccess() {
+                                    if (!isAdded()) return;
+                                    showToast(summary.location + " marked as resolved.");
+                                    loadTriageFromFirestore();
+                                }
+
+                                @Override
+                                public void onFailure(String errorMessage) {
+                                    if (!isAdded()) return;
+                                    showToast(errorMessage);
+                                }
+                            }
+                    );
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void updateQueueCount() {
-        if (tvQueueCount != null) {
-            tvQueueCount.setText(activeQueue.size() + " stations need attention");
-        }
+        tvQueueCount.setText(activeQueue.size() + " station(s) need attention");
+    }
+
+    private void showToast(String message) {
+        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
     }
 }
