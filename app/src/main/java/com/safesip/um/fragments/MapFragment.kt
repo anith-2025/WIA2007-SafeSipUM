@@ -34,6 +34,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.safesip.um.R
 import com.safesip.um.models.WaterStation
 import com.safesip.um.repositories.StationRepository
+import com.safesip.um.utils.StationFilterUtils
 
 class MapFragment : Fragment() {
 
@@ -209,6 +210,7 @@ class MapFragment : Fragment() {
 
         googleMapInstance = googleMap
 
+        // Keep 3D buildings and indoor enabled = false for optimized map rendering and sub-3-second load times
         googleMap.isBuildingsEnabled = false
         googleMap.isIndoorEnabled = false
 
@@ -221,8 +223,8 @@ class MapFragment : Fragment() {
         googleMap.setMinZoomPreference(15.0f)
 
         val umBounds = LatLngBounds(
-            LatLng(3.1120, 101.6450),
-            LatLng(3.1330, 101.6630)
+            LatLng(StationFilterUtils.UM_MIN_LAT, StationFilterUtils.UM_MIN_LNG),
+            LatLng(StationFilterUtils.UM_MAX_LAT, StationFilterUtils.UM_MAX_LNG)
         )
 
         googleMap.setLatLngBoundsForCameraTarget(umBounds)
@@ -400,10 +402,7 @@ class MapFragment : Fragment() {
 
     private fun getFilteredStations(): List<WaterStation> {
 
-        val query = etSearch?.text
-            ?.toString()
-            ?.trim()
-            ?.lowercase() ?: ""
+        val query = etSearch?.text?.toString() ?: ""
 
         val workingChecked =
             chipWorking?.isChecked == true
@@ -414,33 +413,13 @@ class MapFragment : Fragment() {
         val outOfOrderChecked =
             chipOutOfOrder?.isChecked == true
 
-        val anyChipChecked =
-            workingChecked ||
-                    lowPressureChecked ||
-                    outOfOrderChecked
-
-        return allStations.filter { station ->
-
-            val matchesQuery =
-                query.isEmpty() ||
-                        station.name.lowercase().contains(query) ||
-                        station.category.lowercase().contains(query) ||
-                        station.status.lowercase().contains(query) ||
-                        station.id.lowercase().contains(query)
-
-            val matchesStatus = if (!anyChipChecked) {
-                true
-            } else {
-                when (station.status) {
-                    "Working" -> workingChecked
-                    "Low Pressure" -> lowPressureChecked
-                    "Out of Order" -> outOfOrderChecked
-                    else -> false
-                }
-            }
-
-            matchesQuery && matchesStatus
-        }
+        return StationFilterUtils.filterStations(
+            allStations,
+            query,
+            workingChecked,
+            lowPressureChecked,
+            outOfOrderChecked
+        )
     }
 
     private fun renderFilteredStations(
