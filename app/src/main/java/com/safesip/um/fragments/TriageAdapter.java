@@ -6,23 +6,26 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
+
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.safesip.um.R;
 import com.safesip.um.models.StationTriageSummary;
+
 import java.util.List;
 import java.util.Locale;
 
 public class TriageAdapter extends RecyclerView.Adapter<TriageAdapter.ViewHolder> {
 
-    public interface OnResolveListener {
-        void onResolveClicked(StationTriageSummary summary, int position);
+    public interface OnTriageActionListener {
+        void onActionClicked(StationTriageSummary summary);
     }
 
     private final List<StationTriageSummary> items;
-    private final OnResolveListener listener;
+    private final OnTriageActionListener listener;
 
-    public TriageAdapter(List<StationTriageSummary> items, OnResolveListener listener) {
+    public TriageAdapter(List<StationTriageSummary> items, OnTriageActionListener listener) {
         this.items = items;
         this.listener = listener;
     }
@@ -40,26 +43,41 @@ public class TriageAdapter extends RecyclerView.Adapter<TriageAdapter.ViewHolder
         StationTriageSummary item = items.get(position);
         holder.tvStationTitle.setText(item.location + " (" + item.stationId + ")");
         holder.tvStationStats.setText(String.format(
-                Locale.ROOT, "%d reports • Avg %.1f★", item.reviewCount, item.averageRating));
+                Locale.ROOT,
+                "%d active • Avg %.1f★ • Score %d",
+                item.reviewCount,
+                item.averageRating,
+                item.priorityScore
+        ));
         holder.tvAiSummary.setText(item.aiSummary);
-        holder.tvSeverityBadge.setText(item.severityTag);
+        holder.tvSeverityBadge.setText(item.isInProgress() ? "IN PROGRESS" : item.severityTag);
 
-        switch (item.severityTag) {
-            case "HIGH":
-                holder.tvSeverityBadge.setBackgroundColor(Color.parseColor("#D32F2F"));
-                break;
-            case "MEDIUM":
-                holder.tvSeverityBadge.setBackgroundColor(Color.parseColor("#F57C00"));
-                break;
-            default:
-                holder.tvSeverityBadge.setBackgroundColor(Color.parseColor("#388E3C"));
-                break;
+        if (item.isInProgress()) {
+            holder.tvSeverityBadge.setBackgroundColor(Color.parseColor("#1976D2"));
+            holder.btnMarkResolved.setText("Mark Resolved");
+            holder.btnMarkResolved.setEnabled(true);
+        } else {
+            switch (item.severityTag) {
+                case "HIGH":
+                    holder.tvSeverityBadge.setBackgroundColor(Color.parseColor("#D32F2F"));
+                    break;
+                case "MEDIUM":
+                    holder.tvSeverityBadge.setBackgroundColor(Color.parseColor("#F57C00"));
+                    break;
+                default:
+                    holder.tvSeverityBadge.setBackgroundColor(Color.parseColor("#388E3C"));
+                    break;
+            }
+            holder.btnMarkResolved.setText(
+                    "Start Maintenance (" + item.selectedReportIds.size() + ")"
+            );
+            holder.btnMarkResolved.setEnabled(!item.selectedReportIds.isEmpty());
         }
 
         holder.btnMarkResolved.setOnClickListener(v -> {
             int pos = holder.getAdapterPosition();
             if (pos != RecyclerView.NO_POSITION && listener != null) {
-                listener.onResolveClicked(items.get(pos), pos);
+                listener.onActionClicked(items.get(pos));
             }
         });
     }

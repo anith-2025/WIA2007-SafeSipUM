@@ -1,0 +1,60 @@
+=======================================================
+SAFESIP UM - FIRESTORE SECURITY TESTING
+=======================================================
+Firebase project: safesip-um
+Test run ID: 8ec70d1485cd
+
+Enter student test account password:
+Enter administrator test account password:
+
+Student authentication successful.
+Administrator authentication successful.
+Profile verified: STUDENT_STAFF
+Profile verified: FACILITIES_ADMIN
+
+Temporary test station created.
+
+RUNNING SECURITY TESTS
+
+[PASS] SEC-01: Unauthenticated user reads stations (HTTP 403)
+[PASS] SEC-02: Student reads stations (HTTP 200)
+[PASS] SEC-03: Student changes station status (HTTP 403)
+[PASS] SEC-04: Student changes own role to administrator (HTTP 403)
+[PASS] SEC-05: Student updates own campus location (HTTP 200)
+[PASS] SEC-06: Student submits valid report (HTTP 200)
+[PASS] SEC-07: Student submits report under another UID (HTTP 403)
+[PASS] SEC-08: Student reports nonexistent station (HTTP 403)
+[PASS] SEC-09: Student submits invalid rating (HTTP 403)
+[PASS] SEC-10: Student submits invalid photo URL (HTTP 403)
+[PASS] SEC-11: Student reads another user's report (HTTP 403)
+[PASS] SEC-12: Administrator reads all reports (HTTP 200)
+[PASS] SEC-13: Administrator updates report status (HTTP 200)
+[PASS] SEC-14: Administrator writes invalid station status (HTTP 403)
+[PASS] SEC-15: Administrator updates valid station status (HTTP 200)
+[PASS] SEC-16: Student creates maintenance notification (HTTP 403)
+
+CLEANING UP TEMPORARY TEST DATA
+
+[OK] Restore student campus location
+[OK] Remove report SEC-REPORT-8ec70d1485cd
+[OK] Remove report SEC-REPORT-8ec70d1485cd-spoofed
+[OK] Remove report SEC-REPORT-8ec70d1485cd-missing
+[OK] Remove report SEC-REPORT-8ec70d1485cd-rating
+[OK] Remove report SEC-REPORT-8ec70d1485cd-photo
+[OK] Remove report SEC-REPORT-8ec70d1485cd-admin
+[OK] Remove notification SEC-NOTIFICATION-8ec70d1485cd
+[OK] Remove station SEC-TEST-8ec70d1485cd
+
+Cleanup completed.
+
+=======================================================
+SAFESIP UM - SECURITY TEST SUMMARY
+=======================================================
+Planned tests: 16
+Executed tests: 16
+Passed: 16
+Failed: 0
+Not executed: 0
+
+ALL 16 SECURITY TESTS PASSED.
+=======================================================

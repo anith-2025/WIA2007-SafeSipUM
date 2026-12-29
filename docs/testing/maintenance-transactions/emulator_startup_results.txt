@@ -1,0 +1,60 @@
+﻿SafeSip UM - Firestore Emulator Startup Verification
+
+Date: 20 December 2026
+Environment: Windows x64
+Git branch: feat/member2-backend-database
+
+Node.js: 26.15.1
+npm: 11.21.3
+Firebase CLI: 16.0.1
+Java: OpenJDK 25.0.3
+Firestore Emulator: 1.23.0
+Emulator UI: 1.15.1
+
+Project ID: demo-safesip-um
+Firestore edition: Standard
+Firestore endpoint: 127.0.0.1:8080
+Emulator UI: 127.0.0.1:4000
+Emulator Hub: 127.0.0.1:4400
+Logging port: 4500
+WebSocket port: 9150
+
+Verification results:
+- Emulator startup: PASS
+- Demo project identification: PASS
+- Emulator UI accessibility: PASS
+- Initial empty database verification: PASS
+- Firestore TCP connectivity: PASS
+- Emulator UI TCP connectivity: PASS
+- Emulator Hub service discovery: PASS
+- Unauthenticated station listing: PASS
+- Expected HTTP status: 403
+- Actual HTTP status: 403
+- Actual error status: PERMISSION_DENIED
+- Git working status integrity: PASS
+- Local Firestore rules checksum integrity: PASS
+
+Security rule evaluation:
+false for 'list' @ L222, false for 'list' @ L334
+
+Firestore rules SHA256:
+E093C535D55853B1EF57409AD0E19D81BD70C7122A02BA9623FAE0C7E0D8F912
+
+Observations:
+The emulator started successfully despite earlier npm dependency
+deprecation and installation-script warnings.
+
+The permission-denied exception in the Firestore emulator log
+was expected because the smoke test deliberately attempted an
+unauthenticated database request.
+
+The Git LF-to-CRLF warning for .firebaserc is informational.
+
+Testing was directed to the isolated demo project using localhost.
+No live Firebase deployment was performed.
+
+Limitations:
+This verification establishes basic emulator runtime functionality
+and preliminary security rule enforcement only.
+Comprehensive authenticated security tests and coordinated
+maintenance transaction tests remain pending.

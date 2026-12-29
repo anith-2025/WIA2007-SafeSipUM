@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.safesip.um.repositories.NotificationValidationTest" tests="18" skipped="0" failures="0" errors="0" timestamp="2026-12-19T23:39:26.770Z" hostname="DESKTOP-5RI0DGL" time="0.018">
+  <properties/>
+  <testcase name="nullStatusIsRejected" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.005"/>
+  <testcase name="excessiveMessageLengthIsRejected" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.0"/>
+  <testcase name="nullStationIdIsRejected" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.0"/>
+  <testcase name="invalidStatusIsRejected" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.001"/>
+  <testcase name="excessiveTitleLengthIsRejected" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.0"/>
+  <testcase name="reservedStationIdIsRejected" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.0"/>
+  <testcase name="validInProgressNotificationIsAccepted" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.0"/>
+  <testcase name="maximumMessageLengthIsAccepted" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.0"/>
+  <testcase name="excessiveStationIdLengthIsRejected" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.0"/>
+  <testcase name="validRepairedNotificationIsAccepted" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.0"/>
+  <testcase name="reportStatusIsRejectedAsNotificationStatus" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.001"/>
+  <testcase name="maximumTitleLengthIsAccepted" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.0"/>
+  <testcase name="whitespaceOnlyMessageIsRejected" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.0"/>
+  <testcase name="invalidStationPathIsRejected" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.0"/>
+  <testcase name="emptyMessageIsRejected" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.0"/>
+  <testcase name="whitespaceOnlyTitleIsRejected" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.001"/>
+  <testcase name="emptyStationIdIsRejected" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.0"/>
+  <testcase name="emptyTitleIsRejected" classname="com.safesip.um.repositories.NotificationValidationTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

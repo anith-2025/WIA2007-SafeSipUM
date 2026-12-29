@@ -1,0 +1,733 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------------------------
+    // AUTHENTICATION AND AUTHORIZATION
+    // --------------------------------------------------
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() &&
+        request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.role == "FACILITIES_ADMIN";
+    }
+
+    // --------------------------------------------------
+    // VALIDATION FUNCTIONS
+    // --------------------------------------------------
+
+    function validStationStatus(status) {
+      return status in [
+        "Working",
+        "Low Pressure",
+        "Out of Order"
+      ];
+    }
+
+    function validReportStatus(status) {
+      return status in [
+        "Pending",
+        "In Progress",
+        "Resolved"
+      ];
+    }
+
+    function validNotificationStatus(status) {
+      return status in [
+        "In Progress",
+        "Repaired"
+      ];
+    }
+
+    function validDocumentId(id) {
+      return id is string &&
+        id.size() > 0 &&
+        id.size() <= 150 &&
+        id.matches("[^/]+") &&
+        id.matches("(?s)\\S(?:.*\\S)?") &&
+        id != "." &&
+        id != ".." &&
+        !id.matches("(?s)__.*__");
+    }
+
+    // Validate an individual report ID only if it exists
+    // at the specified list index.
+    function validReportIdAt(reportIds, index) {
+      return reportIds.size() <= index ||
+        validDocumentId(reportIds[index]);
+    }
+
+    // General advisories have an empty report list.
+    // Coordinated maintenance supports one to three reports.
+    function validReportIds(reportIds) {
+      return reportIds is list &&
+        reportIds.size() <= 3 &&
+        reportIds.toSet().size() == reportIds.size() &&
+        validReportIdAt(reportIds, 0) &&
+        validReportIdAt(reportIds, 1) &&
+        validReportIdAt(reportIds, 2);
+    }
+
+    function validNotificationData(data) {
+      return data.keys().hasAll([
+          "stationId",
+          "title",
+          "message",
+          "status",
+          "createdAt",
+          "reportIds"
+        ]) &&
+        data.keys().hasOnly([
+          "stationId",
+          "title",
+          "message",
+          "status",
+          "createdAt",
+          "reportIds"
+        ]) &&
+        validDocumentId(data.stationId) &&
+        exists(
+          /databases/$(database)/documents/stations/$(data.stationId)
+        ) &&
+        data.title is string &&
+        data.title.size() > 0 &&
+        data.title.size() <= 150 &&
+        data.title.matches("(?s).*\\S.*") &&
+        data.message is string &&
+        data.message.size() > 0 &&
+        data.message.size() <= 2000 &&
+        data.message.matches("(?s).*\\S.*") &&
+        validNotificationStatus(data.status) &&
+        data.createdAt is timestamp &&
+        validReportIds(data.reportIds);
+    }
+
+    function validIssueCategory(category) {
+      return category in [
+        "Broken Cooler",
+        "Low Pressure",
+        "Dirty Filter",
+        "Leaking Tap"
+      ];
+    }
+
+    function validPhotoUrl(url) {
+      return url is string &&
+        url.size() <= 4096 &&
+        (
+          url == "" ||
+          url.matches("https://.+")
+        );
+    }
+
+    function validStationData(data) {
+      return data.keys().hasAll([
+          "name",
+          "category",
+          "status",
+          "lat",
+          "lng",
+          "lastUpdated"
+        ]) &&
+        data.keys().hasOnly([
+          "name",
+          "category",
+          "status",
+          "lat",
+          "lng",
+          "lastUpdated",
+          "activeMaintenanceNotificationId"
+        ]) &&
+        data.name is string &&
+        data.name.size() > 0 &&
+        data.name.size() <= 150 &&
+        data.category is string &&
+        data.category.size() > 0 &&
+        data.category.size() <= 100 &&
+        validStationStatus(data.status) &&
+        data.lat is number &&
+        data.lat >= -90 &&
+        data.lat <= 90 &&
+        data.lng is number &&
+        data.lng >= -180 &&
+        data.lng <= 180 &&
+        data.lastUpdated is timestamp &&
+        data.lastUpdated == request.time &&
+        (
+          !("activeMaintenanceNotificationId" in data) ||
+          validDocumentId(
+            data.activeMaintenanceNotificationId
+          )
+        );
+    }
+
+
+    // --------------------------------------------------
+    // COORDINATED MAINTENANCE SECURITY
+    // --------------------------------------------------
+
+    function hasStationAssociation(data) {
+      return "activeMaintenanceNotificationId" in data;
+    }
+
+    function hasReportAssociation(data) {
+      return "maintenanceNotificationId" in data;
+    }
+
+    function validMaintenanceStartStatus(status) {
+      return status in [
+        "Low Pressure",
+        "Out of Order"
+      ];
+    }
+
+    function stationPath(stationId) {
+      return /databases/$(database)/documents/stations/$(stationId);
+    }
+
+    function reportPath(reportId) {
+      return /databases/$(database)/documents/reports/$(reportId);
+    }
+
+    function notificationPath(notificationId) {
+      return /databases/$(database)/documents/notifications/$(notificationId);
+    }
+
+    // --------------------------------------------------
+    // NOTIFICATION TRANSITION VALIDATION
+    // --------------------------------------------------
+
+    function notificationStartsMaintenance(
+      notificationId,
+      stationId
+    ) {
+      let notification =
+        getAfter(notificationPath(notificationId)).data;
+
+      return !exists(notificationPath(notificationId)) &&
+        notification.stationId == stationId &&
+        notification.status == "In Progress" &&
+        validReportIds(notification.reportIds) &&
+        notification.reportIds.size() > 0;
+    }
+
+    function notificationCompletesMaintenance(
+      notificationId,
+      stationId
+    ) {
+      let previous =
+        get(notificationPath(notificationId)).data;
+
+      let updated =
+        getAfter(notificationPath(notificationId)).data;
+
+      return previous.stationId == stationId &&
+        previous.status == "In Progress" &&
+        validReportIds(previous.reportIds) &&
+        previous.reportIds.size() > 0 &&
+        updated.status == "Repaired" &&
+        updated.stationId == previous.stationId &&
+        updated.reportIds == previous.reportIds;
+    }
+
+    // --------------------------------------------------
+    // STATION TRANSITION VALIDATION
+    // --------------------------------------------------
+
+    function validStationMaintenanceStart(stationId) {
+      let updated = request.resource.data;
+
+      return !hasStationAssociation(resource.data) &&
+        hasStationAssociation(updated) &&
+        validDocumentId(
+          updated.activeMaintenanceNotificationId
+        ) &&
+        validStationStatus(resource.data.status) &&
+        validMaintenanceStartStatus(updated.status) &&
+        updated.diff(resource.data)
+          .affectedKeys().hasOnly([
+            "status",
+            "lastUpdated",
+            "activeMaintenanceNotificationId"
+          ]) &&
+        notificationStartsMaintenance(
+          updated.activeMaintenanceNotificationId,
+          stationId
+        );
+    }
+
+    function validStationMaintenanceCompletion(stationId) {
+      let notificationId =
+        resource.data.activeMaintenanceNotificationId;
+
+      let updated = request.resource.data;
+
+      return validDocumentId(notificationId) &&
+        !hasStationAssociation(updated) &&
+        validStationStatus(resource.data.status) &&
+        validStationStatus(updated.status) &&
+        updated.diff(resource.data)
+          .affectedKeys().hasOnly([
+            "status",
+            "lastUpdated",
+            "activeMaintenanceNotificationId"
+          ]) &&
+        notificationCompletesMaintenance(
+          notificationId,
+          stationId
+        );
+    }
+
+    // --------------------------------------------------
+    // REPORT TRANSITION VALIDATION
+    // --------------------------------------------------
+
+    function validReportMaintenanceStart(reportId) {
+      let updated = request.resource.data;
+
+      let notificationId =
+        updated.maintenanceNotificationId;
+
+      let notification =
+        getAfter(notificationPath(notificationId)).data;
+
+      return validDocumentId(notificationId) &&
+        !hasReportAssociation(resource.data) &&
+        resource.data.status == "Pending" &&
+        updated.status == "In Progress" &&
+        updated.diff(resource.data)
+          .affectedKeys().hasOnly([
+            "status",
+            "maintenanceNotificationId"
+          ]) &&
+        !exists(notificationPath(notificationId)) &&
+        notification.status == "In Progress" &&
+        notification.stationId == resource.data.stationId &&
+        validReportIds(notification.reportIds) &&
+        reportId in notification.reportIds;
+    }
+
+    function validReportMaintenanceCompletion(reportId) {
+      let notificationId =
+        resource.data.maintenanceNotificationId;
+
+      let previous =
+        get(notificationPath(notificationId)).data;
+
+      let updated =
+        getAfter(notificationPath(notificationId)).data;
+
+      return validDocumentId(notificationId) &&
+        resource.data.status == "In Progress" &&
+        request.resource.data.status == "Resolved" &&
+        request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(["status"]) &&
+        previous.stationId == resource.data.stationId &&
+        previous.status == "In Progress" &&
+        validReportIds(previous.reportIds) &&
+        reportId in previous.reportIds &&
+        updated.status == "Repaired" &&
+        updated.stationId == previous.stationId &&
+        updated.reportIds == previous.reportIds;
+    }
+
+    // --------------------------------------------------
+    // VERIFY ASSOCIATED REPORTS AFTER THE ATOMIC WRITE
+    // --------------------------------------------------
+
+    function reportMatchesMaintenanceAfter(
+      reportId,
+      notificationId,
+      stationId,
+      expectedStatus
+    ) {
+      let report = getAfter(reportPath(reportId)).data;
+
+      return report.stationId == stationId &&
+        report.status == expectedStatus &&
+        hasReportAssociation(report) &&
+        report.maintenanceNotificationId == notificationId;
+    }
+
+    function reportMatchesMaintenanceAt(
+      reportIds,
+      index,
+      notificationId,
+      stationId,
+      expectedStatus
+    ) {
+      return reportIds.size() <= index ||
+        reportMatchesMaintenanceAfter(
+          reportIds[index],
+          notificationId,
+          stationId,
+          expectedStatus
+        );
+    }
+
+    function allReportsMatchMaintenanceAfter(
+      reportIds,
+      notificationId,
+      stationId,
+      expectedStatus
+    ) {
+      return reportMatchesMaintenanceAt(
+          reportIds,
+          0,
+          notificationId,
+          stationId,
+          expectedStatus
+        ) &&
+        reportMatchesMaintenanceAt(
+          reportIds,
+          1,
+          notificationId,
+          stationId,
+          expectedStatus
+        ) &&
+        reportMatchesMaintenanceAt(
+          reportIds,
+          2,
+          notificationId,
+          stationId,
+          expectedStatus
+        );
+    }
+
+    // --------------------------------------------------
+    // VERIFY STATION STATE DURING NOTIFICATION WRITES
+    // --------------------------------------------------
+
+    function stationMatchesMaintenanceStart(
+      stationId,
+      notificationId
+    ) {
+      let previous = get(stationPath(stationId)).data;
+      let updated = getAfter(stationPath(stationId)).data;
+
+      return !hasStationAssociation(previous) &&
+        validStationStatus(previous.status) &&
+        hasStationAssociation(updated) &&
+        updated.activeMaintenanceNotificationId ==
+          notificationId &&
+        validMaintenanceStartStatus(updated.status) &&
+        updated.lastUpdated == request.time;
+    }
+
+    function stationMatchesMaintenanceCompletion(
+      stationId,
+      notificationId
+    ) {
+      let previous = get(stationPath(stationId)).data;
+      let updated = getAfter(stationPath(stationId)).data;
+
+      return hasStationAssociation(previous) &&
+        previous.activeMaintenanceNotificationId ==
+          notificationId &&
+        !hasStationAssociation(updated) &&
+        validStationStatus(updated.status) &&
+        updated.lastUpdated == request.time;
+    }
+
+    // --------------------------------------------------
+    // COORDINATED NOTIFICATION CREATION AND COMPLETION
+    // --------------------------------------------------
+
+    function validMaintenanceNotificationCreate(
+      notificationId
+    ) {
+      let data = request.resource.data;
+
+      return validDocumentId(notificationId) &&
+        data.reportIds.size() > 0 &&
+        data.status == "In Progress" &&
+        stationMatchesMaintenanceStart(
+          data.stationId,
+          notificationId
+        ) &&
+        allReportsMatchMaintenanceAfter(
+          data.reportIds,
+          notificationId,
+          data.stationId,
+          "In Progress"
+        );
+    }
+
+    function validMaintenanceNotificationCompletion(
+      notificationId
+    ) {
+      let previous = resource.data;
+      let updated = request.resource.data;
+
+      return validDocumentId(notificationId) &&
+        validDocumentId(previous.stationId) &&
+        validReportIds(previous.reportIds) &&
+        previous.reportIds.size() > 0 &&
+        previous.status == "In Progress" &&
+        updated.status == "Repaired" &&
+        updated.diff(previous)
+          .affectedKeys().hasOnly(["status"]) &&
+        stationMatchesMaintenanceCompletion(
+          previous.stationId,
+          notificationId
+        ) &&
+        allReportsMatchMaintenanceAfter(
+          previous.reportIds,
+          notificationId,
+          previous.stationId,
+          "Resolved"
+        );
+    }
+
+
+    // --------------------------------------------------
+    // USER PROFILES
+    // --------------------------------------------------
+
+    match /users/{userId} {
+
+      allow read: if isOwner(userId) || isAdmin();
+
+      allow create: if isOwner(userId) &&
+        request.resource.data.keys().hasAll([
+          "name",
+          "email",
+          "role",
+          "campusLocation",
+          "reportsSubmitted"
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          "name",
+          "email",
+          "role",
+          "campusLocation",
+          "reportsSubmitted"
+        ]) &&
+        request.resource.data.name is string &&
+        request.resource.data.campusLocation is string &&
+        request.resource.data.email == request.auth.token.email &&
+        request.resource.data.role == "STUDENT_STAFF" &&
+        request.resource.data.reportsSubmitted == 0;
+
+      allow update: if isOwner(userId) &&
+        request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            "name",
+            "campusLocation"
+          ]) &&
+        request.resource.data.name is string &&
+        request.resource.data.campusLocation is string;
+
+      allow delete: if false;
+    }
+
+    // --------------------------------------------------
+    // WATER STATIONS
+    // --------------------------------------------------
+
+
+    match /stations/{stationId} {
+
+      allow read: if isSignedIn();
+
+      // A newly created station cannot already have
+      // an active maintenance association.
+      allow create: if isAdmin() &&
+        validStationData(request.resource.data) &&
+        !hasStationAssociation(request.resource.data);
+
+      allow update: if isAdmin() &&
+        validStationData(request.resource.data) &&
+        (
+          // Ordinary station updates are permitted only
+          // when no maintenance association exists.
+          (
+            !hasStationAssociation(resource.data) &&
+            !hasStationAssociation(request.resource.data)
+          ) ||
+
+          // Initiate a coordinated maintenance operation.
+          (
+            !hasStationAssociation(resource.data) &&
+            hasStationAssociation(request.resource.data) &&
+            validStationMaintenanceStart(stationId)
+          ) ||
+
+          // Complete a coordinated maintenance operation.
+          (
+            hasStationAssociation(resource.data) &&
+            !hasStationAssociation(request.resource.data) &&
+            validStationMaintenanceCompletion(stationId)
+          )
+        );
+
+      // Prevent deletion while maintenance is active.
+      allow delete: if isAdmin() &&
+        !hasStationAssociation(resource.data);
+    }
+
+    // --------------------------------------------------
+    // USER REPORTS AND RATINGS
+    // --------------------------------------------------
+
+    match /reports/{reportId} {
+
+      allow read: if isAdmin() ||
+        (
+          isSignedIn() &&
+          resource.data.userId == request.auth.uid
+        );
+
+      allow create: if isSignedIn() &&
+        request.resource.data.keys().hasAll([
+          "userId",
+          "stationId",
+          "issueCategory",
+          "rating",
+          "feedback",
+          "photoUrl",
+          "status",
+          "createdAt"
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          "userId",
+          "stationId",
+          "issueCategory",
+          "rating",
+          "feedback",
+          "photoUrl",
+          "status",
+          "createdAt"
+        ]) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.stationId is string &&
+        request.resource.data.stationId.size() > 0 &&
+        request.resource.data.stationId.size() <= 150 &&
+        request.resource.data.stationId.matches("[^/]+") &&
+        exists(
+          /databases/$(database)/documents/stations/$(request.resource.data.stationId)
+        ) &&
+        validIssueCategory(
+          request.resource.data.issueCategory
+        ) &&
+        request.resource.data.rating is number &&
+        request.resource.data.rating >= 1 &&
+        request.resource.data.rating <= 5 &&
+        request.resource.data.feedback is string &&
+        request.resource.data.feedback.size() <= 2000 &&
+        validPhotoUrl(
+          request.resource.data.photoUrl
+        ) &&
+        request.resource.data.status == "Pending" &&
+        request.resource.data.createdAt == request.time;
+
+
+      allow update: if isAdmin() &&
+        (
+          // Independent updates remain available for
+          // reports that are not linked to maintenance.
+          (
+            !hasReportAssociation(resource.data) &&
+            !hasReportAssociation(request.resource.data) &&
+            request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(["status"]) &&
+            validReportStatus(
+              request.resource.data.status
+            )
+          ) ||
+
+          // Associate a pending report with a newly
+          // initiated maintenance operation.
+          (
+            !hasReportAssociation(resource.data) &&
+            hasReportAssociation(request.resource.data) &&
+            validReportMaintenanceStart(reportId)
+          ) ||
+
+          // Resolve a linked report only as part of
+          // coordinated maintenance completion.
+          (
+            hasReportAssociation(resource.data) &&
+            hasReportAssociation(request.resource.data) &&
+            validReportMaintenanceCompletion(reportId)
+          )
+        );
+
+      // Preserve active and historical maintenance records.
+      allow delete: if isAdmin() &&
+        !hasReportAssociation(resource.data);
+
+    }
+
+    // --------------------------------------------------
+    // MAINTENANCE NOTIFICATIONS
+    // --------------------------------------------------
+
+
+    match /notifications/{notificationId} {
+
+      allow read: if isSignedIn();
+
+      allow create: if isAdmin() &&
+        validNotificationData(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        (
+          // General advisory without associated reports.
+          request.resource.data.reportIds.size() == 0 ||
+
+          // Coordinated maintenance notification.
+          validMaintenanceNotificationCreate(
+            notificationId
+          )
+        );
+
+      allow update: if isAdmin() &&
+        validReportIds(resource.data.reportIds) &&
+        (
+          // Independent general advisory status update.
+          (
+            resource.data.reportIds.size() == 0 &&
+            request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(["status"]) &&
+            validNotificationStatus(
+              request.resource.data.status
+            )
+          ) ||
+
+          // Coordinated maintenance completion.
+          (
+            resource.data.reportIds.size() > 0 &&
+            validMaintenanceNotificationCompletion(
+              notificationId
+            )
+          )
+        );
+
+      // General advisories may be deleted.
+      // Linked maintenance notifications are retained.
+      allow delete: if isAdmin() &&
+        validReportIds(resource.data.reportIds) &&
+        resource.data.reportIds.size() == 0;
+    }
+
+
+    // --------------------------------------------------
+    // BLOCK ALL UNDEFINED COLLECTIONS
+    // --------------------------------------------------
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

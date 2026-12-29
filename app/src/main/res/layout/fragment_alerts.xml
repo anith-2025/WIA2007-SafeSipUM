@@ -61,7 +61,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Live maintenance and water quality checks across UM"
+            android:text="Live campus maintenance advisories across UM"
             android:textColor="@color/text_muted_blue"
             android:textSize="13sp" />
 
@@ -104,7 +104,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="AI Maintenance Triage"
+                        android:text="Maintenance Overview"
                         android:textColor="@color/text_cloud"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -130,6 +130,69 @@
                 android:textColor="#CBE8FC"
                 android:textSize="13sp" />
         </LinearLayout>
+
+
+        <!-- Administrator Controls - Member 4 -->
+        <LinearLayout
+            android:id="@+id/cardAdminControls"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="2dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/bg_art_bubble_card"
+            android:elevation="3dp"
+            android:orientation="vertical"
+            android:padding="18dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Administrator Controls"
+                android:textColor="@color/text_inky"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Manage campus advisories and station conditions."
+                android:textColor="@color/text_muted_blue"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCreateAdvisory"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="@color/water_royal"
+                android:text="Create Campus Advisory"
+                android:textAllCaps="false"
+                android:textColor="@android:color/white"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:cornerRadius="22dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUpdateStationStatus"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:text="Update Station Status"
+                android:textAllCaps="false"
+                android:textColor="@color/water_royal"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:cornerRadius="22dp"
+                app:strokeColor="@color/water_royal"
+                app:strokeWidth="1.5dp" />
+
+        </LinearLayout>
+
+
 
         <!-- Repaired & In Progress Row -->
         <LinearLayout
@@ -169,7 +232,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="12"
+                        android:text="--"
                         android:textColor="@color/text_inky"
                         android:textSize="24sp"
                         android:textStyle="bold" />
@@ -195,7 +258,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Fresh &amp; ready to drink"
+                    android:text="Completed advisories"
                     android:textColor="@color/text_muted_blue"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -226,7 +289,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="3"
+                        android:text="--"
                         android:textColor="@color/text_inky"
                         android:textSize="24sp"
                         android:textStyle="bold" />
@@ -252,7 +315,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Technicians notified"
+                    android:text="Active advisories"
                     android:textColor="@color/text_muted_blue"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -276,7 +339,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Weekly Station Trends"
+                android:text="Campus Hydration"
                 android:textColor="@color/text_inky"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -286,7 +349,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="96dp"
                 android:layout_marginTop="10dp"
-                android:contentDescription="Station trend wave graph"
+                android:contentDescription="Decorative hydration wave"
                 android:scaleType="fitXY"
                 android:src="@drawable/ic_cute_wave_graph" />
         </LinearLayout>
@@ -313,6 +376,29 @@
                 android:textColor="@color/text_inky"
                 android:textSize="15sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvAlertsSyncStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Connecting to live updates..."
+                android:textColor="@color/text_muted_blue"
+                android:textSize="12sp"
+                android:accessibilityLiveRegion="polite" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRetryAlerts"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:text="Retry Connection"
+                android:textAllCaps="false"
+                android:textColor="@color/water_royal"
+                android:visibility="gone"
+                app:cornerRadius="22dp"
+                app:strokeColor="@color/water_royal" />
 
             <LinearLayout
                 android:id="@+id/containerAlertsList"

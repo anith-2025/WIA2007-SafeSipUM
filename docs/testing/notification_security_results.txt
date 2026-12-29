@@ -1,0 +1,74 @@
+============================================================
+SAFESIP UM - NOTIFICATION SECURITY TESTING
+============================================================
+Firebase project: safesip-um
+Test run ID: a2677bd3aa34
+
+Enter student test account password:
+Enter administrator test account password:
+
+Student authentication successful.
+Administrator authentication successful.
+Profile verified: STUDENT_STAFF
+Profile verified: FACILITIES_ADMIN
+
+RUNNING NOTIFICATION SECURITY TESTS
+
+[PASS] NS-01: Unauthenticated user reads notifications (HTTP 403)
+[PASS] NS-02: Student reads notifications (HTTP 200)
+[PASS] NS-03: Administrator reads notifications (HTTP 200)
+[PASS] NS-04: Student creates valid notification (HTTP 403)
+[PASS] NS-05: Administrator creates valid notification (HTTP 200)
+[PASS] NS-06: Administrator uses nonexistent station (HTTP 403)
+[PASS] NS-07: Administrator uses invalid status (HTTP 403)
+[PASS] NS-08: Administrator submits empty title (HTTP 403)
+[PASS] NS-09: Administrator submits whitespace-only title (HTTP 403)
+[PASS] NS-10: Administrator submits excessively long title (HTTP 403)
+[PASS] NS-11: Administrator submits empty message (HTTP 403)
+[PASS] NS-12: Administrator submits whitespace-only message (HTTP 403)
+[PASS] NS-13: Administrator submits excessively long message (HTTP 403)
+[PASS] NS-14: Administrator omits required field (HTTP 403)
+[PASS] NS-15: Administrator includes unauthorized extra field (HTTP 403)
+[PASS] NS-16: Administrator submits incorrect timestamp (HTTP 403)
+[PASS] NS-17: Student updates notification status (HTTP 403)
+[PASS] NS-18: Administrator updates valid status (HTTP 200)
+  Verified stored status: Repaired
+[PASS] NS-19: Administrator updates invalid status (HTTP 403)
+[PASS] NS-20: Administrator changes notification title (HTTP 403)
+[PASS] NS-21: Administrator changes linked station (HTTP 403)
+[PASS] NS-22: Administrator changes creation timestamp (HTTP 403)
+[PASS] NS-23: Student deletes notification (HTTP 403)
+[PASS] NS-24: Administrator deletes notification (HTTP 200)
+  Verified notification deletion.
+
+CLEANING UP TEMPORARY NOTIFICATIONS
+
+[OK] Removed SEC-NOTIFICATION-a2677bd3aa34-blank-message
+[OK] Removed SEC-NOTIFICATION-a2677bd3aa34-blank-title
+[OK] Removed SEC-NOTIFICATION-a2677bd3aa34-empty-message
+[OK] Removed SEC-NOTIFICATION-a2677bd3aa34-empty-title
+[OK] Removed SEC-NOTIFICATION-a2677bd3aa34-extra-field
+[OK] Removed SEC-NOTIFICATION-a2677bd3aa34-incorrect-time
+[OK] Removed SEC-NOTIFICATION-a2677bd3aa34-invalid-status
+[OK] Removed SEC-NOTIFICATION-a2677bd3aa34-long-message
+[OK] Removed SEC-NOTIFICATION-a2677bd3aa34-long-title
+[OK] Removed SEC-NOTIFICATION-a2677bd3aa34-missing-field
+[OK] Removed SEC-NOTIFICATION-a2677bd3aa34-missing-station
+[OK] Removed SEC-NOTIFICATION-a2677bd3aa34-student-create
+[OK] Removed SEC-NOTIFICATION-a2677bd3aa34-valid
+
+Cleanup completed and verified.
+
+============================================================
+SAFESIP UM - NOTIFICATION SECURITY TEST SUMMARY
+============================================================
+Planned tests: 24
+Executed tests: 24
+Passed: 24
+Failed: 0
+Not executed: 0
+Cleanup failures: 0
+Execution error: No
+
+ALL 24 NOTIFICATION SECURITY TESTS PASSED.
+============================================================

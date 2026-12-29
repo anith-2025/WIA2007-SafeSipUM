@@ -56,13 +56,14 @@
                 android:layout_weight="1" />
 
             <TextView
+                android:id="@+id/tvStationCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_art_pill"
                 android:backgroundTint="@color/mint_card_bg"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
-                android:text="18 Stations Live"
+                android:text="Loading..."
                 android:textColor="@color/text_inky"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -91,7 +92,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:background="@null"
-                android:hint="Search FSKTM, Library, KK13..."
+                android:hint="Search FSKTM, Library, KK12..."
                 android:imeOptions="actionSearch"
                 android:importantForAutofill="no"
                 android:inputType="text"
@@ -119,9 +120,11 @@
                     style="@style/Widget.Material3.Chip.Suggestion"
                     android:layout_width="wrap_content"
                     android:layout_height="38dp"
+                    android:checkable="true"
                     android:text="Working"
                     android:textColor="@color/text_inky"
                     android:textSize="12sp"
+                    app:checkedIconVisible="true"
                     app:chipBackgroundColor="@color/mint_card_bg"
                     app:chipCornerRadius="19dp"
                     app:chipIcon="@android:drawable/presence_online"
@@ -136,9 +139,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="38dp"
                     android:layout_marginStart="8dp"
+                    android:checkable="true"
                     android:text="Low Pressure"
                     android:textColor="@color/text_inky"
                     android:textSize="12sp"
+                    app:checkedIconVisible="true"
                     app:chipBackgroundColor="@color/peach_card_bg"
                     app:chipCornerRadius="19dp"
                     app:chipIcon="@android:drawable/presence_away"
@@ -153,9 +158,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="38dp"
                     android:layout_marginStart="8dp"
+                    android:checkable="true"
                     android:text="Out of Order"
                     android:textColor="@color/text_inky"
                     android:textSize="12sp"
+                    app:checkedIconVisible="true"
                     app:chipBackgroundColor="@color/text_cloud"
                     app:chipCornerRadius="19dp"
                     app:chipIcon="@android:drawable/presence_busy"
@@ -196,23 +203,34 @@
             android:src="@drawable/ic_sippy_mascot" />
 
         <TextView
+            android:id="@+id/tvMapMessageTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:gravity="center"
-            android:text="UM Campus Map Ready"
+            android:text="Loading Campus Map"
             android:textColor="@color/text_inky"
             android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/tvMapMessageDetails"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:gravity="center"
-            android:text="Tap a pin to check water coolness &amp; filter health"
+            android:text="Retrieving water station information..."
             android:textColor="@color/text_muted_blue"
             android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/btnRetryStations"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Retry"
+            android:textAllCaps="false"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- Floating Navy Station Preview Card -->
@@ -236,36 +254,40 @@
             android:orientation="horizontal">
 
             <TextView
+                android:id="@+id/tvPreviewStationName"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="FSKTM Block A"
+                android:text="No station selected"
                 android:textColor="@color/text_cloud"
                 android:textSize="19sp"
                 android:textStyle="bold" />
 
             <LinearLayout
+                android:id="@+id/layoutPreviewStatusBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_art_pill"
-                android:backgroundTint="@color/mint_card_bg"
+                android:backgroundTint="@color/text_cloud"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp">
 
                 <ImageView
+                    android:id="@+id/ivPreviewStatusDot"
                     android:layout_width="12dp"
                     android:layout_height="12dp"
-                    android:contentDescription="Working status dot"
-                    android:src="@android:drawable/presence_online"
+                    android:contentDescription="Station status"
+                    android:src="@android:drawable/presence_invisible"
                     app:tint="@color/water_royal" />
 
                 <TextView
+                    android:id="@+id/tvPreviewStationStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:text="Cold &amp; Clean"
+                    android:text="--"
                     android:textColor="@color/text_inky"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -273,10 +295,11 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/tvPreviewStationDetails"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Ground floor pantry • Filter serviced 3 weeks ago • 4.8★"
+            android:text="Select a water station on the map."
             android:textColor="#CBE8FC"
             android:textSize="12sp" />
 
@@ -286,6 +309,8 @@
             android:layout_height="48dp"
             android:layout_marginTop="14dp"
             android:background="@drawable/bg_art_button_primary"
+            android:enabled="false"
+            android:alpha="0.5"
             android:text="Report Status / Rate Station"
             android:textAllCaps="false"
             android:textColor="@color/text_cloud"

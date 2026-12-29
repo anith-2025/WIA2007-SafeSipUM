@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.safesip.um.repositories.ReportValidationTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-20T01:41:42.154Z" hostname="DESKTOP-5RI0DGL" time="0.004">
+  <properties/>
+  <testcase name="maximumFeedbackLengthIsAccepted" classname="com.safesip.um.repositories.ReportValidationTest" time="0.001"/>
+  <testcase name="ratingAboveFiveIsRejected" classname="com.safesip.um.repositories.ReportValidationTest" time="0.001"/>
+  <testcase name="maximumRatingIsAccepted" classname="com.safesip.um.repositories.ReportValidationTest" time="0.0"/>
+  <testcase name="zeroRatingIsRejected" classname="com.safesip.um.repositories.ReportValidationTest" time="0.0"/>
+  <testcase name="validReportIsAccepted" classname="com.safesip.um.repositories.ReportValidationTest" time="0.0"/>
+  <testcase name="excessiveFeedbackLengthIsRejected" classname="com.safesip.um.repositories.ReportValidationTest" time="0.001"/>
+  <testcase name="invalidCategoryIsRejected" classname="com.safesip.um.repositories.ReportValidationTest" time="0.0"/>
+  <testcase name="invalidStationPathIsRejected" classname="com.safesip.um.repositories.ReportValidationTest" time="0.0"/>
+  <testcase name="invalidNumericRatingIsRejected" classname="com.safesip.um.repositories.ReportValidationTest" time="0.0"/>
+  <testcase name="emptyOptionalFieldsAreAccepted" classname="com.safesip.um.repositories.ReportValidationTest" time="0.0"/>
+  <testcase name="localPhotoPathIsRejected" classname="com.safesip.um.repositories.ReportValidationTest" time="0.0"/>
+  <testcase name="emptyStationIdIsRejected" classname="com.safesip.um.repositories.ReportValidationTest" time="0.0"/>
+  <testcase name="httpsPhotoUrlIsAccepted" classname="com.safesip.um.repositories.ReportValidationTest" time="0.0"/>
+  <testcase name="minimumRatingIsAccepted" classname="com.safesip.um.repositories.ReportValidationTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
