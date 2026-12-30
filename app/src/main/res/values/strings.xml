@@ -2,4 +2,13 @@
     <string name="app_name">WIA2007-SafeSipUM</string>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="enable_map_location">Show my location</string>
+    <string name="map_location_denied">Location permission denied</string>
+    <string name="map_location_explain">You can still browse campus stations manually. To see your position, allow location access in Settings.</string>
+    <string name="map_settings">Open Settings</string>
+    <string name="map_continue">Continue without location</string>
+    <string name="map_offline">No internet connection</string>
+    <string name="map_unreachable">Server unreachable</string>
+    <string name="map_retry_detail">Live station updates are unavailable. Check your connection and retry.</string>
+    <string name="map_cache_notice">%1$s. Showing saved stations. Tap to retry.</string>
 </resources>

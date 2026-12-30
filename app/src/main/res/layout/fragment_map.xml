@@ -50,6 +50,15 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <ImageButton
+                android:id="@+id/enableMapLocation"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/enable_map_location"
+                android:src="@android:drawable/ic_menu_mylocation"
+                app:tint="@color/water_royal" />
+
             <View
                 android:layout_width="0dp"
                 android:layout_height="1dp"
@@ -172,6 +181,16 @@
                     app:chipStrokeWidth="1dp" />
             </LinearLayout>
         </HorizontalScrollView>
+
+        <TextView
+            android:id="@+id/mapSyncNotice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:textColor="@color/deep_sea_navy"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- Map Canvas Container (Member 3) -->

@@ -32,6 +32,10 @@ class StationRepository {
         fun onFailure(errorMessage: String)
     }
 
+    interface StationSyncCallback : StationsCallback {
+        fun onServerUnavailable(message: String)
+    }
+
     interface StationCallback {
         fun onSuccess(station: WaterStation)
         fun onFailure(errorMessage: String)
@@ -107,9 +111,15 @@ class StationRepository {
             }
 
             if (error != null) {
-                callback.onFailure(
-                    error.message ?: "Station synchronization failed."
-                )
+                val message = error.message ?: "Station synchronization failed."
+                if (callback is StationSyncCallback &&
+                    (error.code == FirebaseFirestoreException.Code.UNAVAILABLE ||
+                     error.code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED)
+                ) {
+                    callback.onServerUnavailable(message)
+                } else {
+                    callback.onFailure(message)
+                }
                 return@addSnapshotListener
             }
 

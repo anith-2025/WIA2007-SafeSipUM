@@ -1,6 +1,18 @@
 
 package com.safesip.um.fragments
 
+import android.Manifest
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import androidx.activity.result.contract.ActivityResultContracts
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.content.res.ColorStateList
@@ -152,6 +164,12 @@ class MapFragment : Fragment() {
         btnRetryStations =
             view.findViewById(R.id.btnRetryStations)
 
+        view.findViewById<View>(R.id.enableMapLocation).setOnClickListener {
+            locationRequested = true
+            if (hasLocation()) updateLocationLayer()
+            else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+        view.findViewById<View>(R.id.mapSyncNotice).setOnClickListener { startStationListener() }
         setupFilters()
         setupQuickReport()
 
@@ -195,12 +213,97 @@ class MapFragment : Fragment() {
         }
     }
 
+    private val ui = Handler(Looper.getMainLooper())
+    private var online = true
+    private var unavailable = false
+    private var monitor: ConnectivityManager.NetworkCallback? = null
+    private var locationDialog: AlertDialog? = null
+    private var locationRequested = false
+
+    private val syncTimeout = Runnable {
+        if (view != null && online && (!hasReceivedData || isFromCache) && !hasLoadError) {
+            unavailable = true
+            renderFilteredStations()
+        }
+    }
+
+    private val permission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (view != null) {
+            if (granted) updateLocationLayer() else showLocationDenied()
+        }
+    }
+
+    private fun hasLocation(): Boolean =
+        ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun updateLocationLayer() {
+        val map = googleMapInstance ?: return
+        try {
+            map.isMyLocationEnabled = locationRequested && hasLocation()
+        } catch (_: SecurityException) {
+            showLocationDenied()
+        }
+    }
+
+    private fun showLocationDenied() {
+        locationDialog?.dismiss()
+        locationDialog = AlertDialog.Builder(requireContext())
+            .setTitle(R.string.map_location_denied)
+            .setMessage(R.string.map_location_explain)
+            .setNegativeButton(R.string.map_continue) { _, _ -> locationRequested = false }
+            .setPositiveButton(R.string.map_settings) { _, _ ->
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", requireContext().packageName, null)))
+            }
+            .show()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateLocationLayer()
+    }
+
+    private fun connected(cm: ConnectivityManager): Boolean =
+        cm.getNetworkCapabilities(cm.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+
     override fun onStart() {
         super.onStart()
+        val cm = requireNotNull(requireContext().getSystemService(ConnectivityManager::class.java))
+        online = connected(cm)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            private fun refresh() {
+                val owner = this
+                ui.post {
+                    if (monitor !== owner || view == null) return@post
+                    val next = connected(cm)
+                    if (online != next) {
+                        online = next
+                        if (online) startStationListener() else {
+                            ui.removeCallbacks(syncTimeout)
+                            isFromCache = true
+                            updateStationCount()
+                            renderFilteredStations()
+                        }
+                    }
+                }
+            }
+            override fun onAvailable(network: Network) = refresh()
+            override fun onLost(network: Network) = refresh()
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = refresh()
+        }
+        monitor = callback
+        cm.registerDefaultNetworkCallback(callback)
         startStationListener()
     }
 
     override fun onStop() {
+        monitor?.let { requireContext().getSystemService(ConnectivityManager::class.java)
+            ?.unregisterNetworkCallback(it) }
+        monitor = null
         stopStationListener()
         super.onStop()
     }
@@ -209,6 +312,7 @@ class MapFragment : Fragment() {
     private fun configureMap(googleMap: GoogleMap) {
 
         googleMapInstance = googleMap
+        updateLocationLayer()
 
         // Keep 3D buildings and indoor enabled = false for optimized map rendering and sub-3-second load times
         googleMap.isBuildingsEnabled = false
@@ -275,8 +379,11 @@ class MapFragment : Fragment() {
             updateStationCount()
         }
 
+        unavailable = false
+        if (online) ui.postDelayed(syncTimeout, 10_000L)
+        renderFilteredStations()
         stationListener = stationRepository.listenToStations(
-            object : StationRepository.StationsCallback {
+            object : StationRepository.StationSyncCallback {
 
                 override fun onSuccess(
                     stations: List<WaterStation>,
@@ -288,15 +395,28 @@ class MapFragment : Fragment() {
                         return
                     }
 
+                    val lostFreshData = hasReceivedData && !this@MapFragment.isFromCache
                     allStations = stations
 
-                    this@MapFragment.isFromCache = isFromCache
+                    this@MapFragment.isFromCache = isFromCache || !online
+                    if (!isFromCache) {
+                        ui.removeCallbacks(syncTimeout)
+                        unavailable = false
+                    } else if (online && !unavailable && lostFreshData) {
+                        ui.postDelayed(syncTimeout, 10_000L)
+                    }
 
                     hasReceivedData = true
                     hasLoadError = false
 
                     updateStationCount()
                     renderFilteredStations()
+                }
+
+                override fun onServerUnavailable(message: String) {
+                    if (view !== currentView || generation != listenerGeneration) return
+                    unavailable = true
+                    onFailure(message)
                 }
 
                 override fun onFailure(errorMessage: String) {
@@ -307,6 +427,7 @@ class MapFragment : Fragment() {
                         return
                     }
 
+                    ui.removeCallbacks(syncTimeout)
                     Log.e(TAG, errorMessage)
 
                     hasLoadError = true
@@ -321,6 +442,7 @@ class MapFragment : Fragment() {
 
     // Remove the listener when the map is no longer active.
     private fun stopStationListener() {
+        ui.removeCallbacks(syncTimeout)
         listenerGeneration++
         stationListener?.remove()
         stationListener = null
@@ -434,7 +556,20 @@ class MapFragment : Fragment() {
             synchronizeMarkers(map, filtered)
         }
 
-        if (hasLoadError) {
+        val issue = stationIssue(online, unavailable, hasLoadError)
+        val title = when (issue) {
+            StationIssue.OFFLINE -> getString(R.string.map_offline)
+            StationIssue.SERVER -> getString(R.string.map_unreachable)
+            else -> null
+        }
+        val cachedNotice = title != null && allStations.isNotEmpty()
+        view?.findViewById<TextView>(R.id.mapSyncNotice)?.apply {
+            visibility = if (cachedNotice) View.VISIBLE else View.GONE
+            if (cachedNotice) text = getString(R.string.map_cache_notice, title.orEmpty())
+        }
+        if (title != null && !cachedNotice) {
+            showMapMessage(title, getString(R.string.map_retry_detail), showRetry = true)
+        } else if (issue == StationIssue.OTHER) {
 
             showMapMessage(
                 "Unable to Sync Stations",
@@ -837,6 +972,8 @@ class MapFragment : Fragment() {
     override fun onDestroyView() {
 
         stopStationListener()
+        locationDialog?.dismiss()
+        locationDialog = null
 
         compassFloatAnimator?.cancel()
         compassFloatAnimator = null
