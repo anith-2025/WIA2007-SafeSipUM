@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.safesip.um.fragments.StationIssueTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-30T18:54:10.346Z" time="0.009">
+  <properties/>
+  <testcase name="onlineTimeoutShowsServerMessage" classname="com.safesip.um.fragments.StationIssueTest" time="0.002"/>
+  <testcase name="offlineTakesPriority" classname="com.safesip.um.fragments.StationIssueTest" time="0.0"/>
+  <testcase name="recoveredConnectionClearsMessage" classname="com.safesip.um.fragments.StationIssueTest" time="0.0"/>
+  <testcase name="accessFailureIsNotAnOutage" classname="com.safesip.um.fragments.StationIssueTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
+
