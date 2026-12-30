@@ -1,6 +1,7 @@
 package com.safesip.um
 
 import com.safesip.um.models.WaterStation
+import com.safesip.um.utils.StationFilterUtils
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,39 +17,58 @@ class StationFilterTest {
 
     @Test
     fun testFilterByStatusWorking() {
-        val workingStations = sampleStations.filter { it.status == "Working" }
+        val workingStations = StationFilterUtils.filterStations(
+            sampleStations,
+            query = "",
+            workingChecked = true,
+            lowPressureChecked = false,
+            outOfOrderChecked = false
+        )
         assertEquals(2, workingStations.size)
         assertTrue(workingStations.all { it.status == "Working" })
     }
 
     @Test
     fun testFilterByStatusLowPressure() {
-        val lpStations = sampleStations.filter { it.status == "Low Pressure" }
+        val lpStations = StationFilterUtils.filterStations(
+            sampleStations,
+            query = "",
+            workingChecked = false,
+            lowPressureChecked = true,
+            outOfOrderChecked = false
+        )
         assertEquals(1, lpStations.size)
         assertEquals("KK12 Residential", lpStations[0].name)
     }
 
     @Test
     fun testFilterByStatusOutOfOrder() {
-        val oooStations = sampleStations.filter { it.status == "Out of Order" }
+        val oooStations = StationFilterUtils.filterStations(
+            sampleStations,
+            query = "",
+            workingChecked = false,
+            lowPressureChecked = false,
+            outOfOrderChecked = true
+        )
         assertEquals(1, oooStations.size)
         assertEquals("DTC", oooStations[0].name)
     }
 
     @Test
     fun testFilterByCategoryFaculty() {
-        val facultyStations = sampleStations.filter { it.category == "Faculty" }
+        val facultyStations = StationFilterUtils.filterStations(
+            sampleStations,
+            query = "Faculty",
+            workingChecked = false,
+            lowPressureChecked = false,
+            outOfOrderChecked = false
+        )
         assertEquals(1, facultyStations.size)
         assertEquals("FSKTM Block A", facultyStations[0].name)
     }
 
     @Test
     fun testCampusBoundaryCoordinates() {
-        val minLat = 3.1120
-        val maxLat = 3.1330
-        val minLng = 101.6450
-        val maxLng = 101.6630
-
         val campusPoints = listOf(
             Pair(3.1209, 101.6538), // Center
             Pair(3.1282, 101.6506), // FSKTM
@@ -57,8 +77,10 @@ class StationFilterTest {
         )
 
         for ((lat, lng) in campusPoints) {
-            assertTrue("Lat $lat should be within bounds", lat in minLat..maxLat)
-            assertTrue("Lng $lng should be within bounds", lng in minLng..maxLng)
+            assertTrue(
+                "Point ($lat, $lng) should be within UM campus bounds",
+                StationFilterUtils.isWithinCampusBounds(lat, lng)
+            )
         }
     }
 }
